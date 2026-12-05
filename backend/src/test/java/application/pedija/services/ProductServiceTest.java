@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -172,5 +174,104 @@ public class ProductServiceTest {
         isNull(),
         eq("Entrada gerada pela criação do produto"));
 
+  }
+
+  @Test
+  @DisplayName("Nao deve registrar movimentacao quando o estoque inicial for zero")
+  void insertingWithoutInitialStockMovement() {
+    RequestProduct dto = new RequestProduct();
+    Product product = new Product(1L, "Teclado", "Teclado Gamer", BigDecimal.TEN, 0);
+    ResponseProduct response = new ResponseProduct();
+
+    when(productMapper.toEntity(dto)).thenReturn(product);
+    when(productRepository.save(product)).thenReturn(product);
+    when(productMapper.toResponse(product)).thenReturn(response);
+
+    ResponseProduct result = productService.insert(dto);
+
+    assertEquals(response, result);
+    verify(productRepository).save(product);
+    verify(productMapper).toEntity(dto);
+    verify(productMapper).toResponse(product);
+    verify(stockMovementService, never()).recordExistingStockChange(
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  @DisplayName("Deve registrar entrada quando o estoque aumentar")
+  void shouldRegisterEntryWhenStockIncreases() {
+    Product product = new Product(1L, "Teclado", "Teclado Gamer", BigDecimal.TEN, 10);
+    RequestProduct dto = new RequestProduct();
+    ResponseProduct response = new ResponseProduct();
+
+    when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+    when(productRepository.save(product)).thenReturn(product);
+    when(productMapper.toResponse(product)).thenReturn(response);
+
+    doAnswer(invocation -> {
+      product.setEstoque(20);
+      return null;
+    }).when(productMapper).updateEntity(product, dto);
+    ResponseProduct result = productService.update(1L, dto);
+
+    assertEquals(response, result);
+    verify(productMapper).updateEntity(product, dto);
+    verify(productRepository).save(product);
+    verify(stockMovementService).recordExistingStockChange(
+        eq(product), eq(StockMovementType.ENTRADA), eq(10), isNull(),
+        eq("Entrada gerada pelo ajuste do produto"));
+  }
+
+  @Test
+  @DisplayName("Deve registrar saida quando o estoque diminuir")
+  void shouldRegisterExitWhenStockDecreases() {
+    Product product = new Product(1L, "Teclado", "Teclado Gamer", BigDecimal.TEN, 20);
+    RequestProduct dto = new RequestProduct();
+    ResponseProduct response = new ResponseProduct();
+
+    when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+    when(productRepository.save(product)).thenReturn(product);
+    when(productMapper.toResponse(product)).thenReturn(response);
+
+    doAnswer(invocation -> {
+      product.setEstoque(15);
+      return null;
+    }).when(productMapper).updateEntity(product, dto);
+    ResponseProduct result = productService.update(1L, dto);
+
+    assertEquals(response, result);
+    verify(productMapper).updateEntity(product, dto);
+    verify(productRepository).save(product);
+    verify(stockMovementService).recordExistingStockChange(
+        eq(product), eq(StockMovementType.SAIDA), eq(5), isNull(),
+        eq("Saída gerada pelo ajuste do produto"));
+  }
+
+  @Test
+  @DisplayName("Deve excluir um produto existente")
+  void shouldDeleteExistingProduct() {
+    Product product = new Product(1L, "Teclado", "Teclado Gamer", BigDecimal.TEN, 10);
+
+    when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+
+    productService.delete(1L);
+
+    verify(productRepository).findById(1L);
+    verify(productRepository).delete(product);
+  }
+
+  @Test
+  @DisplayName("Nao deve excluir produto inexistente")
+  void shouldNotDeleteMissingProduct() {
+    when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> productService.delete(99L));
+
+    verify(productRepository).findById(99L);
+    verify(productRepository, never()).delete(org.mockito.ArgumentMatchers.any());
   }
 }

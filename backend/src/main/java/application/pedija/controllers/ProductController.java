@@ -30,7 +30,7 @@ public class ProductController {
   @GetMapping
   public ResponseEntity<List<ResponseProduct>> findAll(@RequestParam(required = false) String nome) {
 
-    List<ResponseProduct> list = services.findAll();
+    List<ResponseProduct> list = services.findAll(nome);
     return ResponseEntity.ok().body(list);
   }
 

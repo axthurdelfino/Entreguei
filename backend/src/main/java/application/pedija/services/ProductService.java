@@ -32,8 +32,10 @@ public class ProductService {
     this.stockMovementService = stockMovementService;
   }
 
-  public List<ResponseProduct> findAll() {
-    List<Product> products = productRepository.findAll();
+  public List<ResponseProduct> findAll(String nome) {
+    List<Product> products = (nome == null || nome.isBlank())
+      ? productRepository.findAll()
+      : productRepository.findByNomeContaining(nome.trim());
 
 
     return products.stream().map(productMapper::toResponse).toList();

@@ -1,5 +1,6 @@
 import CrudPage from "../components/CrudPage";
 import { clientService, type ClientInput } from "../services/clientService";
+
 const empty: ClientInput = {
   nome: "",
   cpf: "",
@@ -7,12 +8,40 @@ const empty: ClientInput = {
   email: "",
   endereco: "",
 };
+
 export default function ClientsPage() {
   return (
     <CrudPage
-      title="Clientes"
+      title="Base de clientes"
+      subtitle="Cadastros, contatos e endereços ativos"
+      ctaLabel="+ Novo cliente"
       empty={empty}
       service={clientService}
+      renderSummary={(rows) => {
+        const withEmail = rows.filter((c) => Boolean(c.email?.trim())).length;
+        const withPhone = rows.filter((c) => Boolean(c.telefone?.trim())).length;
+        return (
+          <div className="ent-kpi-grid">
+            <div className="ent-kpi is-hero">
+              <span className="ent-kpi-label">Total de clientes</span>
+              <div className="ent-kpi-val">{rows.length}</div>
+              <div className="ent-kpi-sub">
+                <span className="is-blue">Base ativa cadastrada</span>
+              </div>
+            </div>
+            <div className="ent-kpi">
+              <span className="ent-kpi-label">Com e-mail</span>
+              <div className="ent-kpi-val">{withEmail}</div>
+              <div className="ent-kpi-sub is-green">Prontos para notificações</div>
+            </div>
+            <div className="ent-kpi">
+              <span className="ent-kpi-label">Com telefone</span>
+              <div className="ent-kpi-val">{withPhone}</div>
+              <div className="ent-kpi-sub">Contato direto disponível</div>
+            </div>
+          </div>
+        );
+      }}
       fields={[
         { key: "nome", label: "Nome", minLength: 3, maxLength: 100 },
         {
@@ -26,11 +55,18 @@ export default function ClientsPage() {
         { key: "endereco", label: "Endereço", minLength: 10, maxLength: 255 },
       ]}
       columns={[
-        { wrap: true, label: "Nome", render: (c) => c.nome },
-        { label: "CPF", render: (c) => c.cpf },
-        { label: "Telefone", render: (c) => c.telefone },
-        { wrap: true, label: "E-mail", render: (c) => c.email },
-        { wrap: true, label: "Endereço", render: (c) => c.endereco },
+        {
+          label: "Cliente",
+          render: (c) => (
+            <div>
+              <div style={{ fontWeight: 500 }}>{c.nome}</div>
+              <div style={{ fontSize: 12, color: "var(--ent-ink-subtle)" }}>{c.email}</div>
+            </div>
+          ),
+        },
+        { label: "CPF", numeric: true, render: (c) => c.cpf },
+        { label: "Telefone", numeric: true, render: (c) => c.telefone },
+        { label: "Endereço", render: (c) => c.endereco },
       ]}
       toInput={(c) => ({
         nome: c.nome,

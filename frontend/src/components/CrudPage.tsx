@@ -1,10 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { useCrud } from "../hooks/useCrud";
 import Pagination from "./Pagination";
 import Dialog, { DialogCancel } from "./Dialog";
+import HoldConfirmButton from "./HoldConfirmButton";
 import { useFormGuard } from "../contexts/LeaveGuardContext";
 import RetryMessage from "./RetryMessage";
+import "../styles/dashboard.css";
+import "../styles/orders.css";
+
 type Input = Record<string, string | number>;
+
 export type Field = {
   key: string;
   label: string;
@@ -17,15 +23,21 @@ export type Field = {
   step?: string;
   hint?: string;
 };
+
 export default function CrudPage<T extends { id: number }, I extends Input>({
   title,
+  subtitle = "Gerencie os registros cadastrados",
+  ctaLabel = "+ Novo registro",
   empty,
   fields,
   service,
   columns,
   toInput,
+  renderSummary,
 }: {
   title: string;
+  subtitle?: string;
+  ctaLabel?: string;
   empty: I;
   fields: Field[];
   service: {
@@ -36,11 +48,11 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
   };
   columns: {
     label: string;
-    render: (row: T) => string | number;
+    render: (row: T) => ReactNode;
     numeric?: boolean;
-    wrap?: boolean;
   }[];
   toInput: (row: T) => I;
+  renderSummary?: (rows: T[]) => ReactNode;
 }) {
   const crud = useCrud(service);
   const [form, setForm] = useState<I>(empty);
@@ -48,113 +60,129 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
   const [id, setId] = useState<number>();
   const [formOpen, setFormOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [justCreatedId, setJustCreatedId] = useState<number | null>(null);
+
   useFormGuard({
     dirty: formOpen && JSON.stringify(form) !== JSON.stringify(original),
     busy: formOpen && crud.busy,
   });
+
   const safePage = Math.min(
     page,
     Math.max(1, Math.ceil(crud.data.length / 10)),
   );
+  const pageSlice = crud.data.slice((safePage - 1) * 10, safePage * 10);
+
   function reset() {
     setId(undefined);
     setForm(empty);
     setOriginal(empty);
     setFormOpen(false);
   }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (await crud.save(form, id)) setFormOpen(false);
+    const isEdit = Boolean(id);
+    const prevIds = new Set(crud.data.map((r) => r.id));
+    if (await crud.save(form, id)) {
+      setFormOpen(false);
+      toast.success(
+        isEdit ? "Registro atualizado com sucesso." : "Registro cadastrado com sucesso.",
+      );
+      if (!isEdit) {
+        // Highlight newest row briefly once reloaded
+        setTimeout(() => {
+          const newest = crud.data.find((r) => !prevIds.has(r.id));
+          if (newest) setJustCreatedId(newest.id);
+        }, 120);
+      }
+    }
   }
+
   return (
-    <div>
-      <div className="page-heading">
-        <div>
-          <h1>{title}</h1>
-          <p>Gerencie os registros cadastrados</p>
-        </div>
-        <button
-          className="primary-button"
-          onClick={() => {
-            reset();
-            crud.clearFailure();
-            setFormOpen(true);
-          }}
-        >
-          ＋ Novo registro
-        </button>
-      </div>
+    <div className="ent-orders">
+      {renderSummary && renderSummary(crud.data)}
+
       {crud.error && !formOpen && (
         <RetryMessage message={crud.error} onRetry={() => crud.reload()} />
       )}
+
+      {/* Slide-Over Drawer (#2) for Create / Edit */}
       <Dialog
-        title={id ? "Editar registro" : "Novo registro"}
+        title={id ? `Editar ${title.toLowerCase().replace(/s$/, "")}` : ctaLabel.replace(/^\+\s*/, "")}
         open={formOpen}
+        variant="drawer"
         onClose={() => setFormOpen(false)}
         onClosed={reset}
       >
-        <section className="compact-form-panel">
+        <form className="ent-detail-stack" onSubmit={submit}>
           {crud.error && (
-            <p className="form-error" role="alert">
+            <p className="ent-error-msg" role="alert">
               {crud.error}
             </p>
           )}
-          <span className="eyebrow">{id ? "EDIÇÃO" : "CADASTRO"}</span>
-          <h2 className="dialog-form-title">
-            {id ? "Atualize os dados" : "Preencha os dados"}
-          </h2>
-          <form className="form-grid" onSubmit={submit}>
-            <fieldset disabled={crud.busy} className="form-fields">
-              {fields.map((f) => (
-                <label key={f.key}>
-                  {f.label}
-                  <input
-                    required
-                    type={f.type || "text"}
-                    min={f.min}
-                    max={f.max}
-                    minLength={f.minLength}
-                    maxLength={f.maxLength}
-                    pattern={f.pattern}
-                    step={f.step}
-                    value={form[f.key]}
-                    onFocus={(e) => {
-                      if (f.type === "number" && e.currentTarget.value === "0") {
-                        setForm((current) => ({ ...current, [f.key]: "" }) as I);
-                      }
-                    }}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        [f.key]:
-                          f.type === "number"
-                            ? Number(e.target.value)
-                            : e.target.value,
-                      })
+          <fieldset
+            disabled={crud.busy}
+            style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 14 }}
+          >
+            {fields.map((f) => (
+              <div className="ent-form-field" key={f.key}>
+                <label htmlFor={`crud-${f.key}`}>{f.label}</label>
+                <input
+                  id={`crud-${f.key}`}
+                  required
+                  type={f.type || "text"}
+                  min={f.min}
+                  max={f.max}
+                  minLength={f.minLength}
+                  maxLength={f.maxLength}
+                  pattern={f.pattern}
+                  step={f.step}
+                  value={form[f.key]}
+                  onFocus={(e) => {
+                    if (f.type === "number" && e.currentTarget.value === "0") {
+                      setForm((current) => ({ ...current, [f.key]: "" }) as I);
                     }
-                  />
-                  {f.hint && <small className="field-hint">{f.hint}</small>}
-                </label>
-              ))}
-            </fieldset>
-            <div className="heading-actions">
-              <button className="primary-button" disabled={crud.busy}>
-                {crud.busy
-                  ? "Salvando…"
-                  : id
-                    ? "Salvar alterações"
-                    : "Cadastrar"}
-              </button>
-              <DialogCancel />
-            </div>
-          </form>
-        </section>
+                  }}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      [f.key]:
+                        f.type === "number"
+                          ? Number(e.target.value)
+                          : e.target.value,
+                    })
+                  }
+                />
+                {f.hint && <span className="ent-field-hint">{f.hint}</span>}
+              </div>
+            ))}
+          </fieldset>
+
+          <div className="ent-form-foot">
+            <DialogCancel />
+            <button type="submit" className="ent-cta-primary" disabled={crud.busy}>
+              {crud.busy
+                ? "Salvando…"
+                : id
+                  ? "Salvar alterações"
+                  : "Cadastrar"}
+            </button>
+          </div>
+        </form>
       </Dialog>
-      <section className="panel list-panel">
-        <div className="list-toolbar">
-          <h2>Registros</h2>
-          <label className="search-box">
+
+      {/* Main List Card */}
+      <section className="ent-card">
+        <div className="ent-card-head" style={{ marginBottom: 16 }}>
+          <div>
+            <h2 className="ent-card-title">{title}</h2>
+            <p className="ent-card-sub">{subtitle}</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <input
+              className="ent-filter-input"
+              style={{ width: 220 }}
               aria-label="Buscar por nome"
               placeholder="Buscar por nome…"
               value={crud.search}
@@ -163,55 +191,57 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
                 setPage(1);
               }}
             />
-          </label>
+            <button
+              type="button"
+              className="ent-cta-primary"
+              onClick={() => {
+                reset();
+                crud.clearFailure();
+                setFormOpen(true);
+              }}
+            >
+              {ctaLabel}
+            </button>
+          </div>
         </div>
+
         {crud.loading ? (
-          <p role="status">Carregando…</p>
+          <p className="ent-loading" role="status">Carregando…</p>
+        ) : crud.data.length === 0 ? (
+          <div className="ent-empty">Nenhum registro encontrado.</div>
         ) : (
           <>
-            <div
-              className="table-wrap"
-              role="region"
-              tabIndex={0}
-              aria-label={`Tabela de ${title.toLowerCase()}`}
-            >
-              <table>
+            <div className="ent-table-scroll">
+              <table className="ent-table">
                 <thead>
                   <tr>
                     {columns.map((c) => (
-                      <th
-                        key={c.label}
-                        className={c.numeric ? "money-cell" : undefined}
-                      >
-                        {c.label}
-                      </th>
+                      <th key={c.label}>{c.label}</th>
                     ))}
                     <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {crud.data
-                    .slice((safePage - 1) * 10, safePage * 10)
-                    .map((row) => (
-                      <tr key={row.id}>
-                        {columns.map((c) => (
-                          <td
-                            key={c.label}
-                            className={
-                              c.numeric
-                                ? "money-cell"
-                                : c.wrap
-                                  ? "text-cell"
-                                  : undefined
-                            }
-                          >
-                            {c.render(row)}
-                          </td>
-                        ))}
-                        <td>
+                  {pageSlice.map((row) => (
+                    <tr
+                      key={row.id}
+                      className={row.id === justCreatedId ? "ent-row-new" : undefined}
+                    >
+                      {columns.map((c) => (
+                        <td
+                          key={c.label}
+                          className={c.numeric ? "ent-money" : undefined}
+                        >
+                          {c.render(row)}
+                        </td>
+                      ))}
+                      <td>
+                        <div className="ent-row-actions">
                           <button
+                            type="button"
                             disabled={crud.busy}
-                            className="outline-button"
+                            className="ent-btn-secondary"
+                            style={{ height: 32, padding: "0 12px", fontSize: 12.5 }}
                             onClick={() => {
                               setId(row.id);
                               setForm(toInput(row));
@@ -221,23 +251,20 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
                             }}
                           >
                             Editar
-                          </button>{" "}
-                          <button
-                            disabled={crud.busy}
-                            className="outline-button"
-                            onClick={() => void crud.remove(row.id)}
-                          >
-                            Excluir
                           </button>
-                        </td>
-                      </tr>
-                    ))}
+                          <HoldConfirmButton
+                            label="Segure p/ excluir"
+                            holdingLabel="Excluindo…"
+                            disabled={crud.busy}
+                            onConfirm={() => void crud.remove(row.id)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-            {!crud.data.length && (
-              <p className="empty-state">Nenhum registro encontrado.</p>
-            )}
             <Pagination
               page={safePage}
               total={crud.data.length}

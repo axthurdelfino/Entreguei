@@ -1,11 +1,13 @@
 import { type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import type { PaymentMethod } from "../types";
 import { useNewOrder } from "../hooks/useNewOrder";
 import { money } from "../utils/format";
 import { useFormGuard, useLeaveGuard } from "../contexts/LeaveGuardContext";
 import { useDialogClose } from "../components/Dialog";
-import { toast } from "sonner";
+import "../styles/orders.css";
+
 export default function NewOrderPage() {
   const navigate = useNavigate();
   const {
@@ -30,59 +32,50 @@ export default function NewOrderPage() {
   } = useNewOrder();
   const { complete } = useLeaveGuard();
   const close = useDialogClose();
+
   useFormGuard({
     dirty: Boolean(
       clienteId ||
-      productId ||
-      lines.length ||
-      quantity !== 1 ||
-      paymentMethod !== "PIX",
+        productId ||
+        lines.length ||
+        quantity !== 1 ||
+        paymentMethod !== "PIX",
     ),
     busy: saving,
   });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const order = await save();
     if (order) {
-      toast.success("Pedido criado.");
+      toast.success(`Pedido #${order.id} criado com sucesso.`);
       complete(() => navigate("/pedidos/" + order.id));
     }
   }
-  return (
-    <form onSubmit={submit}>
-      <div className="page-heading">
-        <div>
-          <h1>Novo Pedido</h1>
-          <p>
-            <Link to="/pedidos">Pedidos</Link>　/　Novo Pedido
-          </p>
-        </div>
-        <div className="heading-actions">
-          <button
-            type="button"
-            className="outline-button"
-            onClick={() => (close ? close() : navigate("/pedidos"))}
-          >
-            Cancelar
-          </button>
 
-          <button className="primary-button" disabled={saving || loading}>
-            {saving ? "Salvando…" : "Criar pedido"}
-          </button>
-        </div>
-      </div>
+  return (
+    <form className="ent-detail-stack" onSubmit={submit}>
       {error && (
-        <div className="form-error" role="alert">
+        <div className="ent-error-msg" role="alert">
           {error}
         </div>
       )}
-      {loading && <p role="status">Carregando clientes e produtos…</p>}
-      <fieldset className="order-fields" disabled={saving}>
-        <section className="panel order-form-panel">
-          <div className="form-grid">
-            <label>
-              Cliente
+      {loading && (
+        <p className="ent-loading" role="status" style={{ padding: "12px 0" }}>
+          Carregando clientes e produtos…
+        </p>
+      )}
+
+      <fieldset
+        disabled={saving}
+        style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 16 }}
+      >
+        <div className="ent-detail-card">
+          <div className="ent-form-grid-2">
+            <div className="ent-form-field">
+              <label htmlFor="new-order-client">Cliente</label>
               <select
+                id="new-order-client"
                 aria-label="Cliente"
                 value={clienteId}
                 onChange={(e) => setClienteId(e.target.value)}
@@ -94,10 +87,11 @@ export default function NewOrderPage() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              Forma de pagamento
+            </div>
+            <div className="ent-form-field">
+              <label htmlFor="new-order-pay">Forma de pagamento</label>
               <select
+                id="new-order-pay"
                 aria-label="Forma de pagamento"
                 value={paymentMethod}
                 onChange={(e) =>
@@ -108,13 +102,16 @@ export default function NewOrderPage() {
                 <option value="CARTAO">Cartão</option>
                 <option value="DINHEIRO">Dinheiro</option>
               </select>
-            </label>
+            </div>
           </div>
-        </section>
-        <section className="panel items-panel">
-          <div className="panel-heading">
-            <h2>Itens do Pedido</h2>
-            <div className="add-line">
+        </div>
+
+        <div className="ent-detail-card">
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ent-ink)" }}>
+            Itens do pedido
+          </div>
+          <div className="ent-add-row">
+            <div className="ent-form-field">
               <select
                 aria-label="Produto"
                 value={productId}
@@ -122,11 +119,20 @@ export default function NewOrderPage() {
               >
                 <option value="">Adicionar produto</option>
                 {products.map((product) => (
-                  <option key={product.id} value={product.id} disabled={product.estoque < 1}>
-                    {product.nome} — {money(product.preco)}{product.estoque < 1 ? " · sem estoque" : ` · estoque: ${product.estoque}`}
+                  <option
+                    key={product.id}
+                    value={product.id}
+                    disabled={product.estoque < 1}
+                  >
+                    {product.nome} — {money(product.preco)}
+                    {product.estoque < 1
+                      ? " · sem estoque"
+                      : ` · est: ${product.estoque}`}
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="ent-form-field">
               <input
                 aria-label="Quantidade"
                 type="number"
@@ -141,75 +147,83 @@ export default function NewOrderPage() {
                   setQuantity(e.target.value === "" ? "" : Number(e.target.value))
                 }
               />
-              <button type="button" className="outline-button" onClick={addProduct}>
-                ＋ Adicionar
-              </button>
             </div>
+            <button
+              type="button"
+              className="ent-btn-secondary"
+              style={{ height: 40 }}
+              onClick={addProduct}
+            >
+              + Adicionar
+            </button>
           </div>
-          <div
-            className="table-wrap"
-            role="region"
-            tabIndex={0}
-            aria-label="Itens adicionados ao pedido"
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>Produto</th>
-                  <th className="money-cell">Qtd</th>
-                  <th className="money-cell">Preço Unit.</th>
-                  <th className="money-cell">Total</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line) => {
-                  const product = products.find(
-                    (p) => p.id === line.produtoId,
-                  )!;
-                  return (
-                    <tr key={line.produtoId}>
-                      <td className="text-cell">{product?.nome}</td>
-                      <td className="money-cell">{line.quantidade}</td>
-                      <td className="money-cell">
-                        {money(product?.preco || 0)}
-                      </td>
-                      <td className="money-cell">
-                        {money((product?.preco || 0) * line.quantidade)}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          aria-label={`Remover ${product?.nome}`}
-                          className="delete-button"
-                          onClick={() => removeProduct(line.produtoId)}
-                        >
-                          ×
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {lines.length === 0 && (
-              <div className="empty-order">
-                ▱<strong>Nenhum item adicionado</strong>
-                <span>
-                  Selecione um produto acima para incluir itens no pedido.
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="total-box">
-            <span>Subtotal</span>
-            <strong>{money(total)}</strong>
-            <hr />
-            <span>Total</span>
-            <strong className="total-value">{money(total)}</strong>
-          </div>
-        </section>
+
+          {lines.length === 0 ? (
+            <div className="ent-empty" style={{ padding: "18px 8px" }}>
+              Nenhum item adicionado. Selecione um produto acima.
+            </div>
+          ) : (
+            <div className="ent-table-scroll">
+              <table className="ent-table">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Qtd</th>
+                    <th>Total</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line) => {
+                    const product = products.find((p) => p.id === line.produtoId);
+                    return (
+                      <tr key={line.produtoId}>
+                        <td style={{ fontWeight: 500 }}>{product?.nome}</td>
+                        <td className="ent-money">{line.quantidade}</td>
+                        <td className="ent-money">
+                          {money((product?.preco || 0) * line.quantidade)}
+                        </td>
+                        <td style={{ textAlign: "right" }}>
+                          <button
+                            type="button"
+                            className="ent-icon-del"
+                            aria-label={`Remover ${product?.nome}`}
+                            onClick={() => removeProduct(line.produtoId)}
+                          >
+                            ×
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="ent-total-strip">
+          <span>Total do pedido</span>
+          <strong>{money(total)}</strong>
+        </div>
       </fieldset>
+
+      <div className="ent-form-foot">
+        <button
+          type="button"
+          className="ent-btn-secondary"
+          onClick={() => (close ? close() : navigate("/pedidos"))}
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          className="ent-cta-primary"
+          disabled={saving || loading}
+        >
+          {saving ? "Salvando…" : "Criar pedido"}
+        </button>
+      </div>
     </form>
   );
 }

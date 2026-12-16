@@ -9,7 +9,7 @@ const labels: Record<OrderStatus, string> = {
 
 export default function StatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <span className={`status-badge status-${status.toLowerCase()}`}>
+    <span className={`ent-status-pill status-${status.toLowerCase()}`}>
       {labels[status]}
     </span>
   );

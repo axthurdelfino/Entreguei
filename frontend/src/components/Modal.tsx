@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import Dialog from "./Dialog";
 import { useLeaveGuard } from "../contexts/LeaveGuardContext";
+import "../styles/orders.css";
 
 export default function Modal({
   title,
@@ -17,9 +18,9 @@ export default function Modal({
     <Dialog
       title={title}
       open={open}
+      variant="drawer"
       onClose={() => setOpen(false)}
       onClosed={() => complete(() => navigate(-1))}
-      bodyClassName="modal-body"
     >
       {children}
     </Dialog>

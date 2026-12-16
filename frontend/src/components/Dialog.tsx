@@ -12,6 +12,7 @@ export default function Dialog({
   onClose,
   onClosed,
   bodyClassName = "dialog-body",
+  variant = "modal",
 }: {
   title: string;
   children: ReactNode;
@@ -19,9 +20,12 @@ export default function Dialog({
   onClose: () => void;
   onClosed?: () => void;
   bodyClassName?: string;
+  variant?: "modal" | "drawer";
 }) {
   const { requestLeave } = useLeaveGuard();
   const close = () => requestLeave(onClose);
+  const isDrawer = variant === "drawer";
+
   return (
     <CloseContext.Provider value={close}>
       <Primitive.Root
@@ -37,19 +41,30 @@ export default function Dialog({
         }}
       >
         <Primitive.Portal>
-          <Primitive.Backdrop className="dialog-scrim" />
-          <Primitive.Viewport className="modal-backdrop">
+          <Primitive.Backdrop
+            className={isDrawer ? "ent-drawer-scrim" : "dialog-scrim"}
+          />
+          <Primitive.Viewport
+            className={isDrawer ? "ent-drawer-viewport" : "modal-backdrop"}
+          >
             <Primitive.Popup
-              className="modal-card"
+              className={isDrawer ? "ent-drawer-popup" : "modal-card"}
               aria-describedby={undefined}
             >
-              <header className="modal-header">
+              <header
+                className={isDrawer ? "ent-drawer-header" : "modal-header"}
+              >
                 <Primitive.Title>{title}</Primitive.Title>
-                <Primitive.Close className="modal-close" aria-label="Fechar">
+                <Primitive.Close
+                  className={isDrawer ? "ent-drawer-close" : "modal-close"}
+                  aria-label="Fechar"
+                >
                   ×
                 </Primitive.Close>
               </header>
-              <div className={bodyClassName}>{children}</div>
+              <div className={isDrawer ? "ent-drawer-body" : bodyClassName}>
+                {children}
+              </div>
             </Primitive.Popup>
           </Primitive.Viewport>
         </Primitive.Portal>
@@ -61,7 +76,7 @@ export default function Dialog({
 export function DialogCancel() {
   const close = useDialogClose();
   return (
-    <button type="button" className="outline-button" onClick={() => close?.()}>
+    <button type="button" className="ent-btn-secondary" onClick={() => close?.()}>
       Cancelar
     </button>
   );

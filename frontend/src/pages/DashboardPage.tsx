@@ -1,122 +1,316 @@
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useReports } from "../hooks/useReports";
-import { brazilDateKeys, money, today } from "../utils/format";
-import OrderTable from "../components/OrderTable";
+import { productService } from "../services/productService";
+import { brazilDateKeys, dateTime, money, today } from "../utils/format";
+import type { OrderStatus, Product } from "../types";
 import RetryMessage from "../components/RetryMessage";
+import "../styles/dashboard.css";
+
+const STATUS_META: Record<
+  OrderStatus,
+  { label: string; color: string; pillClass: string }
+> = {
+  ENVIADO: { label: "Entregues / Enviados", color: "#16a34a", pillClass: "is-enviado" },
+  PAGO: { label: "Pagos", color: "#3b6ef5", pillClass: "is-pago" },
+  PENDENTE: { label: "Pendentes", color: "#d97706", pillClass: "is-pendente" },
+  CANCELADO: { label: "Cancelados", color: "#dc2626", pillClass: "is-cancelado" },
+};
+
+const STATUS_ORDER: OrderStatus[] = ["ENVIADO", "PAGO", "PENDENTE", "CANCELADO"];
+
 export default function DashboardPage() {
+  const location = useLocation();
   const r = useReports();
-  const days = brazilDateKeys(7);
-  const values = days.map((d) =>
-    r.orders
-      .filter(
-        (o) =>
-          o.dataPedido.startsWith(d) && ["PAGO", "ENVIADO"].includes(o.status),
-      )
-      .reduce((s, o) => s + o.valorTotal, 0),
+  const [range, setRange] = useState<7 | 30>(30);
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    productService
+      .findAll()
+      .then((list) => {
+        if (active) setProducts(list);
+      })
+      .catch(() => {
+        // Non-blocking: low-stock KPI falls back gracefully if products fail
+      });
+    return () => {
+      active = false;
+    };
+  }, [r.orders.length]);
+
+  const activeOrders = useMemo(
+    () => r.orders.filter((o) => o.status !== "CANCELADO"),
+    [r.orders],
   );
-  const max = Math.max(1, ...values);
-  const points = values
-    .map((v, i) => `${i * 100 + 50},${190 - (v / max) * 170}`)
-    .join(" ");
-  const recent = [...r.orders]
-    .sort((a, b) => b.dataPedido.localeCompare(a.dataPedido))
-    .slice(0, 5);
+
+  const avgTicket = activeOrders.length > 0 ? r.paid / Math.max(1, r.orders.filter((o) => o.status === "PAGO" || o.status === "ENVIADO").length) : 0;
+
+  const todayKey = today();
+  const todayOrders = useMemo(
+    () => r.orders.filter((o) => o.dataPedido.startsWith(todayKey)),
+    [r.orders, todayKey],
+  );
+  const todayConfirmed = todayOrders.filter(
+    (o) => o.status === "PAGO" || o.status === "ENVIADO",
+  ).length;
+  const todayPending = todayOrders.filter((o) => o.status === "PENDENTE").length;
+
+  const lowStockCount = useMemo(
+    () => products.filter((p) => p.estoque <= 5).length,
+    [products],
+  );
+
+  const days = useMemo(() => brazilDateKeys(range), [range]);
+  const dailySeries = useMemo(() => {
+    return days.map((d) => {
+      const dayOrders = r.orders.filter(
+        (o) => o.dataPedido.startsWith(d) && o.status !== "CANCELADO",
+      );
+      const total = dayOrders.reduce((sum, o) => sum + o.valorTotal, 0);
+      return { date: d, count: dayOrders.length, total };
+    });
+  }, [days, r.orders]);
+
+  const maxBarValue = useMemo(
+    () => Math.max(1, ...dailySeries.map((d) => d.total)),
+    [dailySeries],
+  );
+
+  const statusBreakdown = useMemo(() => {
+    return STATUS_ORDER.map((status) => {
+      const list = r.orders.filter((o) => o.status === status);
+      const total = list.reduce((sum, o) => sum + o.valorTotal, 0);
+      return { status, count: list.length, total, ...STATUS_META[status] };
+    });
+  }, [r.orders]);
+
+  const recentOrders = useMemo(
+    () =>
+      [...r.orders]
+        .sort((a, b) => b.dataPedido.localeCompare(a.dataPedido))
+        .slice(0, 5),
+    [r.orders],
+  );
+
+  if (r.loading) {
+    return <p className="ent-loading" role="status">Carregando painel…</p>;
+  }
+
   return (
-    <div>
-      <div className="page-heading">
-        <h1>Dashboard</h1>
-        <span>{new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
-      </div>
+    <div className="ent-dash">
       {r.error && <RetryMessage message={r.error} onRetry={() => r.reload()} />}
-      {r.loading ? (
-        <p role="status">Carregando…</p>
-      ) : (
-        <>
-          <div className="metric-grid">
-            {[
-              [
-                "Pedidos hoje",
-                String(
-                  r.orders.filter((o) => o.dataPedido.startsWith(today()))
-                    .length,
-                ),
-              ],
-              ["Pagos e enviados", money(r.paid)],
-              [
-                "Clientes com pedidos",
-                String(
-                  new Set(
-                    r.orders
-                      .filter((o) => o.status !== "CANCELADO")
-                      .map((o) => o.clienteId),
-                  ).size,
-                ),
-              ],
-              [
-                "Pedidos pendentes",
-                String(r.orders.filter((o) => o.status === "PENDENTE").length),
-              ],
-            ].map(([label, value]) => (
-              <div className="metric-card" key={label}>
-                <div>
-                  <span className="metric-label">{label}</span>
-                  <strong>{value}</strong>
-                </div>
+
+      {/* KPI STRIP */}
+      <div className="ent-kpi-grid">
+        <div className="ent-kpi is-hero">
+          <div className="ent-kpi-head">
+            <span className="ent-kpi-label">Receita confirmada</span>
+            <span className="ent-kpi-chip">{activeOrders.length} ativos</span>
+          </div>
+          <div className="ent-kpi-val">{money(r.paid)}</div>
+          <div className="ent-kpi-sub">
+            Ticket médio {money(avgTicket)} &nbsp;·&nbsp;{" "}
+            <span className="is-blue">{r.orders.length} pedidos registrados</span>
+          </div>
+        </div>
+
+        <div className="ent-kpi">
+          <span className="ent-kpi-label">Pedidos hoje</span>
+          <div className="ent-kpi-val">{todayOrders.length}</div>
+          <div className="ent-kpi-sub is-green">
+            {todayConfirmed} confirmados &nbsp;·&nbsp; {todayPending} pendentes
+          </div>
+        </div>
+
+        <Link
+          to="/produtos"
+          className="ent-kpi"
+          style={{ textDecoration: "none" }}
+        >
+          <span className="ent-kpi-label">Estoque crítico</span>
+          <div className={`ent-kpi-val ${lowStockCount > 0 ? "is-danger" : "is-ok"}`}>
+            {lowStockCount === 1 ? "1 item" : `${lowStockCount} itens`}
+          </div>
+          <div className={`ent-kpi-sub ${lowStockCount > 0 ? "is-red" : "is-green"}`}>
+            {lowStockCount > 0
+              ? "Abaixo do mínimo (≤ 5 un)"
+              : "Todos os produtos abastecidos"}
+          </div>
+        </Link>
+      </div>
+
+      {/* ANALYTICS ROW: 30-day minimal bar chart + Status breakdown */}
+      <div className="ent-analytics-row">
+        <section className="ent-card" aria-label="Ritmo de vendas">
+          <div className="ent-card-head">
+            <div>
+              <h2 className="ent-card-title">Ritmo de vendas</h2>
+              <p className="ent-card-sub">
+                Pedidos nos últimos {range} dias
+              </p>
+            </div>
+            <div className="ent-segmented" role="tablist" aria-label="Período do gráfico">
+              <div
+                className="ent-segmented-thumb"
+                style={{
+                  width: "calc(50% - 3px)",
+                  transform: `translateX(${range === 7 ? "0%" : "100%"})`,
+                }}
+              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={range === 7}
+                className={`ent-segmented-btn ${range === 7 ? "is-active" : ""}`}
+                onClick={() => setRange(7)}
+              >
+                7 dias
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={range === 30}
+                className={`ent-segmented-btn ${range === 30 ? "is-active" : ""}`}
+                onClick={() => setRange(30)}
+              >
+                30 dias
+              </button>
+            </div>
+          </div>
+
+          <div className="ent-bars-wrap">
+            <div className="ent-bars-stage">
+              {dailySeries.map((day) => {
+                const isZero = day.total <= 0;
+                const heightPx = isZero
+                  ? 3
+                  : Math.max(12, Math.round((day.total / maxBarValue) * 146));
+                return (
+                  <div
+                    key={day.date}
+                    className={`ent-bar ${isZero ? "is-stub" : ""}`}
+                    style={{ height: `${heightPx}px` }}
+                    title={`${day.date} — ${day.count} pedido(s) · ${money(day.total)}`}
+                  />
+                );
+              })}
+            </div>
+            <div className="ent-bars-axis">
+              <span>{days[0]}</span>
+              <span>{days[days.length - 1]}</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="ent-card" aria-label="Resumo por status">
+          <div className="ent-card-head">
+            <div>
+              <h2 className="ent-card-title">Resumo geral</h2>
+              <p className="ent-card-sub">Distribuição por status</p>
+            </div>
+          </div>
+
+          <div className="ent-status-bar">
+            {statusBreakdown.map((item) =>
+              item.count > 0 ? (
+                <div
+                  key={item.status}
+                  className="ent-status-seg"
+                  style={{ flex: item.count, background: item.color }}
+                  title={`${item.label}: ${item.count}`}
+                />
+              ) : null,
+            )}
+          </div>
+
+          <div className="ent-summary-list">
+            {statusBreakdown.map((item) => (
+              <div className="ent-summary-row" key={item.status}>
+                <span className="ent-dot" style={{ background: item.color }} />
+                <span className="ent-summary-name">{item.label}</span>
+                <span className="ent-summary-count">
+                  {item.count} {item.count === 1 ? "pedido" : "pedidos"}
+                </span>
+                <span className="ent-summary-val">{money(item.total)}</span>
               </div>
             ))}
           </div>
-          <section className="panel sales-panel">
-            <h2>Vendas pagas — pedidos dos últimos 7 dias</h2>
-            <div className="chart">
-              <div className="y-labels">
-                <span>{money(max)}</span>
-              </div>
-              <svg
-                role="img"
-                aria-label="Vendas pagas por data de criação do pedido"
-              >
-                <svg viewBox="0 0 700 210" preserveAspectRatio="none">
-                  <polyline
-                    points={points}
-                    fill="none"
-                    stroke="#125bd5"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
-                {values.map((v, i) => (
-                  <circle
-                    key={days[i]}
-                    cx={`${((i + 0.5) / 7) * 100}%`}
-                    cy={`${((190 - (v / max) * 170) / 210) * 100}%`}
-                    r="5"
-                    fill="#125bd5"
-                  >
-                    <title>
-                      {days[i]}: {money(v)}
-                    </title>
-                  </circle>
+        </section>
+      </div>
+
+      {/* RECENT ORDERS TABLE */}
+      <section className="ent-card" aria-label="Últimos pedidos">
+        <div className="ent-card-head" style={{ marginBottom: 14 }}>
+          <div>
+            <h2 className="ent-card-title">Últimos pedidos</h2>
+            <p className="ent-card-sub">
+              Pedidos mais recentes registrados no sistema
+            </p>
+          </div>
+          <Link className="ent-link-all" to="/pedidos">
+            Ver todos ↗
+          </Link>
+        </div>
+
+        {recentOrders.length === 0 ? (
+          <div className="ent-empty">Nenhum pedido registrado ainda.</div>
+        ) : (
+          <div className="ent-table-scroll">
+            <table className="ent-table">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Cliente</th>
+                  <th>Data</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Pagamento</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td>
+                      <Link
+                        className="ent-order-link"
+                        to={`/pedidos/${order.id}`}
+                        state={{ backgroundLocation: location }}
+                      >
+                        #{order.id}
+                      </Link>
+                    </td>
+                    <td style={{ fontWeight: 500 }}>
+                      {order.clienteNome || `Cliente #${order.clienteId}`}
+                    </td>
+                    <td style={{ color: "var(--ent-ink-muted)" }}>
+                      {dateTime(order.dataPedido)}
+                    </td>
+                    <td className="ent-money">{money(order.valorTotal)}</td>
+                    <td>
+                      <span
+                        className={`ent-pill ${STATUS_META[order.status].pillClass}`}
+                      >
+                        {order.status === "ENVIADO"
+                          ? "Entregue"
+                          : order.status === "PAGO"
+                            ? "Pago"
+                            : order.status === "PENDENTE"
+                              ? "Pendente"
+                              : "Cancelado"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="ent-pay-tag">{order.paymentMethod}</span>
+                    </td>
+                  </tr>
                 ))}
-              </svg>
-              <span className="chart-zero">R$ 0</span>
-              <div className="x-labels">
-                {days.map((d) => (
-                  <span key={d}>
-                    {d.slice(8)}/{d.slice(5, 7)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
-          <section className="panel recent-panel">
-            <div className="panel-heading">
-              <h2>Pedidos recentes</h2>
-              <Link to="/pedidos">Ver todos</Link>
-            </div>
-            <OrderTable orders={recent} />
-          </section>
-        </>
-      )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

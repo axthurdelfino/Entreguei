@@ -4,10 +4,13 @@ import application.pedija.entities.Order;
 import application.pedija.entities.enums.OrderStatus;
 import application.pedija.dto.ResponsePaymentPivot;
 import application.pedija.dto.ResponseSalesByProduct;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -36,6 +39,32 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
   List<Order> search(@Param("status") OrderStatus status, @Param("clienteId") Long clienteId,
       @Param("minPrice") java.math.BigDecimal minPrice, @Param("maxPrice") java.math.BigDecimal maxPrice);
 
+
+  @Query("select new application.pedija.dto.ResponseSalesByProduct(i.produto.id, i.produto.nome, sum(i.quantidade), "
+      + "sum(i.quantidade * i.precoUnitario)) from OrderItem i where i.pedido.orderStatus in :statuses "
+      + "and i.pedido.dataPedido >= :inicio "
+      + "and i.pedido.dataPedido <= :fim "
+      + "group by i.produto.id, i.produto.nome order by sum(i.quantidade * i.precoUnitario) desc")
+  List<ResponseSalesByProduct> topSalesByProduct(@Param("statuses") List<OrderStatus> statuses,
+      @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim, Pageable pageable);
+
+  @Query("select coalesce(sum(o.valorTotal), 0) from Order o where o.orderStatus in :statuses "
+      + "and o.dataPedido >= :inicio and o.dataPedido <= :fim")
+  BigDecimal sumRevenueByPeriod(@Param("statuses") List<OrderStatus> statuses,
+      @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+  @Query("select count(o) from Order o where o.dataPedido >= :inicio and o.dataPedido <= :fim")
+  long countByPeriod(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+  @Query("select count(o) from Order o where o.orderStatus in :statuses "
+      + "and o.dataPedido >= :inicio and o.dataPedido <= :fim")
+  long countByStatusesAndPeriod(@Param("statuses") List<OrderStatus> statuses,
+      @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+  @Query("select count(o) from Order o where o.orderStatus = :status "
+      + "and o.dataPedido >= :inicio and o.dataPedido <= :fim")
+  long countByStatusAndPeriod(@Param("status") OrderStatus status,
+      @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
 
   @Query("select o from Order o where o.orderStatus = :status order by o.dataPedido desc")
   List<Order> findByStatus(@Param("status") OrderStatus status);

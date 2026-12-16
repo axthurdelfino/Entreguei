@@ -11,4 +11,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
   @Query("select p from Product p where lower(p.nome) like lower(concat('%', :nome, '%')) order by p.nome")
   List<Product> findByNomeContaining(@Param("nome") String nome);
+
+  @Query("select p from Product p where p.estoque <= :limite order by p.estoque asc, p.nome asc")
+  List<Product> findLowStock(@Param("limite") int limite);
 }

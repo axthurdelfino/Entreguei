@@ -11,6 +11,7 @@ import {
 import { useBlocker } from "react-router-dom";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { toast } from "sonner";
+import "../styles/orders.css";
 
 type Guard = { dirty: boolean; busy: boolean };
 type GuardApi = {
@@ -98,20 +99,23 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
         }}
       >
         <AlertDialog.Portal>
-          <AlertDialog.Backdrop className="dialog-scrim confirmation-layer" />
-          <AlertDialog.Viewport className="modal-backdrop confirmation-layer">
-            <AlertDialog.Popup className="modal-card confirmation-card">
-              <AlertDialog.Title>Descartar alterações?</AlertDialog.Title>
-              <AlertDialog.Description>
+          <AlertDialog.Backdrop className="ent-confirm-scrim" />
+          <AlertDialog.Viewport className="ent-confirm-viewport">
+            <AlertDialog.Popup className="ent-confirm-card">
+              <AlertDialog.Title className="ent-confirm-title">
+                Descartar alterações?
+              </AlertDialog.Title>
+              <AlertDialog.Description className="ent-confirm-desc">
                 Os dados não salvos serão perdidos. Você pode continuar
                 editando.
               </AlertDialog.Description>
-              <div className="heading-actions">
-                <AlertDialog.Close className="outline-button">
+              <div className="ent-confirm-actions">
+                <AlertDialog.Close className="ent-btn-secondary">
                   Continuar editando
                 </AlertDialog.Close>
                 <button
-                  className="danger-button"
+                  type="button"
+                  className="ent-btn-danger"
                   onClick={() => {
                     const action = pending;
                     setPending(null);

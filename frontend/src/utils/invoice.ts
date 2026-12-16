@@ -44,12 +44,14 @@ export function gerarInvoicePdf(order: Order) {
   };
 
   pdf.setTextColor(24, 35, 61);
-  writeWrapped(`PediJá — Invoice do pedido #${order.id}`, 20, true);
+  writeWrapped(`Entreguei — Invoice do pedido #${order.id}`, 20, true);
   pdf.setDrawColor(220, 227, 238);
   pdf.line(margin, y, pageWidth - margin, y);
   y += 9;
 
-  writeWrapped(`Cliente: ${order.clienteNome || `Cliente #${order.clienteId}`}`);
+  writeWrapped(
+    `Cliente: ${order.clienteNome || `Cliente #${order.clienteId}`}`,
+  );
   writeWrapped(`Data: ${dateTime(order.dataPedido)}`);
   writeWrapped(`Status: ${statusLabel[order.status]}`);
   writeWrapped(`Forma de pagamento: ${paymentLabel[order.paymentMethod]}`);
@@ -66,14 +68,19 @@ export function gerarInvoicePdf(order: Order) {
   y += 10;
 
   for (const item of order.items) {
-    const productLines = pdf.splitTextToSize(item.produtoNome, contentWidth - 78) as string[];
+    const productLines = pdf.splitTextToSize(
+      item.produtoNome,
+      contentWidth - 78,
+    ) as string[];
     const lineHeight = 4.5;
     ensureSpace(productLines.length * lineHeight + 7);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(9);
     pdf.text(productLines, margin + 2, y);
     pdf.text(String(item.quantidade), pageWidth - margin - 59, y);
-    pdf.text(money(item.subtotal), pageWidth - margin - 25, y, { align: "right" });
+    pdf.text(money(item.subtotal), pageWidth - margin - 25, y, {
+      align: "right",
+    });
     y += productLines.length * lineHeight + 5;
     pdf.setDrawColor(237, 240, 245);
     pdf.line(margin, y - 2, pageWidth - margin, y - 2);

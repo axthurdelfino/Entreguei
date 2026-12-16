@@ -1,6 +1,7 @@
 import { Dialog as Primitive } from "@base-ui/react/dialog";
 import { createContext, useContext, type ReactNode } from "react";
 import { useLeaveGuard } from "../contexts/LeaveGuardContext";
+import "../styles/orders.css";
 
 const CloseContext = createContext<(() => void) | null>(null);
 export const useDialogClose = () => useContext(CloseContext);
@@ -11,15 +12,13 @@ export default function Dialog({
   open,
   onClose,
   onClosed,
-  bodyClassName = "dialog-body",
-  variant = "modal",
+  variant = "drawer",
 }: {
   title: string;
   children: ReactNode;
   open: boolean;
   onClose: () => void;
   onClosed?: () => void;
-  bodyClassName?: string;
   variant?: "modal" | "drawer";
 }) {
   const { requestLeave } = useLeaveGuard();
@@ -42,29 +41,22 @@ export default function Dialog({
       >
         <Primitive.Portal>
           <Primitive.Backdrop
-            className={isDrawer ? "ent-drawer-scrim" : "dialog-scrim"}
+            className={isDrawer ? "ent-drawer-scrim" : "ent-confirm-scrim"}
           />
           <Primitive.Viewport
-            className={isDrawer ? "ent-drawer-viewport" : "modal-backdrop"}
+            className={isDrawer ? "ent-drawer-viewport" : "ent-confirm-viewport"}
           >
             <Primitive.Popup
-              className={isDrawer ? "ent-drawer-popup" : "modal-card"}
+              className={isDrawer ? "ent-drawer-popup" : "ent-confirm-card"}
               aria-describedby={undefined}
             >
-              <header
-                className={isDrawer ? "ent-drawer-header" : "modal-header"}
-              >
+              <header className="ent-drawer-header">
                 <Primitive.Title>{title}</Primitive.Title>
-                <Primitive.Close
-                  className={isDrawer ? "ent-drawer-close" : "modal-close"}
-                  aria-label="Fechar"
-                >
+                <Primitive.Close className="ent-drawer-close" aria-label="Fechar">
                   ×
                 </Primitive.Close>
               </header>
-              <div className={isDrawer ? "ent-drawer-body" : bodyClassName}>
-                {children}
-              </div>
+              <div className="ent-drawer-body">{children}</div>
             </Primitive.Popup>
           </Primitive.Viewport>
         </Primitive.Portal>

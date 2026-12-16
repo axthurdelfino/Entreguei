@@ -563,6 +563,112 @@
   font-size: 13px;
 }
 
+/* LeaveGuard Confirmation AlertDialog (floats cleanly above z-index 85 drawer) */
+.ent-confirm-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 48, 0.48);
+  z-index: 105;
+  opacity: 1;
+  transition: opacity 180ms var(--ent-ease-out);
+}
+
+@starting-style {
+  .ent-confirm-scrim {
+    opacity: 0;
+  }
+}
+
+.ent-confirm-scrim[data-starting-style],
+.ent-confirm-scrim[data-ending-style] {
+  opacity: 0;
+}
+
+.ent-confirm-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.ent-confirm-card {
+  width: 420px;
+  max-width: 100%;
+  background: var(--ent-surface, #ffffff);
+  border: 1px solid var(--ent-line, #e4e8f1);
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 24px 56px rgba(10, 20, 48, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 200ms var(--ent-ease-out), opacity 160ms var(--ent-ease-out);
+}
+
+@starting-style {
+  .ent-confirm-card {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.ent-confirm-card[data-starting-style],
+.ent-confirm-card[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.ent-confirm-title {
+  margin: 0;
+  font-family: var(--ent-font-display, "Geist", sans-serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ent-ink, #0a1430);
+}
+
+.ent-confirm-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ent-ink-muted, #5a6684);
+}
+
+.ent-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ent-btn-danger {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: #dc2626;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 150ms var(--ent-ease-out), background-color 140ms var(--ent-ease-out);
+}
+
+.ent-btn-danger:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ent-btn-danger:hover {
+    background: #b91c1c;
+  }
+}
+
 @media (max-width: 1024px) {
   .ent-kpi-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

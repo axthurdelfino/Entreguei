@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useCrud } from "../hooks/useCrud";
 import Pagination from "./Pagination";
@@ -79,6 +79,19 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
     setOriginal(empty);
     setFormOpen(false);
   }
+
+  // Listen to Topbar "+ Novo cliente" / "+ Novo produto" CTA so there's zero button duplication
+  useEffect(() => {
+    function openNew() {
+      setId(undefined);
+      setForm(empty);
+      setOriginal(empty);
+      crud.clearFailure();
+      setFormOpen(true);
+    }
+    window.addEventListener("entreguei:crud-new", openNew);
+    return () => window.removeEventListener("entreguei:crud-new", openNew);
+  }, [empty, crud]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -179,30 +192,17 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
             <h2 className="ent-card-title">{title}</h2>
             <p className="ent-card-sub">{subtitle}</p>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <input
-              className="ent-filter-input"
-              style={{ width: 220 }}
-              aria-label="Buscar por nome"
-              placeholder="Buscar por nome…"
-              value={crud.search}
-              onChange={(e) => {
-                crud.setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            <button
-              type="button"
-              className="ent-cta-primary"
-              onClick={() => {
-                reset();
-                crud.clearFailure();
-                setFormOpen(true);
-              }}
-            >
-              {ctaLabel}
-            </button>
-          </div>
+          <input
+            className="ent-filter-input"
+            style={{ width: 240 }}
+            aria-label="Buscar por nome"
+            placeholder="Buscar por nome…"
+            value={crud.search}
+            onChange={(e) => {
+              crud.setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
         </div>
 
         {crud.loading ? (

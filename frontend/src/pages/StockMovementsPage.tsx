@@ -63,6 +63,7 @@ export default function StockMovementsPage() {
 
   const entries = movements.data.filter((m) => m.tipo === "ENTRADA").length;
   const exits = movements.data.filter((m) => m.tipo === "SAIDA").length;
+  const criticalCount = products.data.filter((p) => p.estoque <= 5).length;
 
   function updateFilter(field: keyof StockMovementFilters, value: string) {
     setPage(1);
@@ -75,24 +76,33 @@ export default function StockMovementsPage() {
 
   return (
     <div className="ent-orders">
-      {/* KPI STRIP */}
-      <div className="ent-kpi-grid">
+      {/* KPI STRIP (4 cards matching Figma 06 — Estoque) */}
+      <div className="ent-kpi-grid-4">
         <div className="ent-kpi is-hero">
-          <span className="ent-kpi-label">Total de movimentações</span>
+          <span className="ent-kpi-label">Movimentações</span>
           <div className="ent-kpi-val">{movements.data.length}</div>
           <div className="ent-kpi-sub">
-            <span className="is-blue">Entradas, vendas e estornos</span>
+            <span className="is-blue">Total no período</span>
           </div>
         </div>
         <div className="ent-kpi">
           <span className="ent-kpi-label">Entradas</span>
-          <div className="ent-kpi-val is-ok">{entries}</div>
+          <div className="ent-kpi-val is-ok">+{entries}</div>
           <div className="ent-kpi-sub is-green">Reposições e estornos</div>
         </div>
         <div className="ent-kpi">
           <span className="ent-kpi-label">Saídas</span>
-          <div className="ent-kpi-val is-danger">{exits}</div>
+          <div className="ent-kpi-val is-danger">-{exits}</div>
           <div className="ent-kpi-sub is-red">Baixas automáticas de pedidos</div>
+        </div>
+        <div className="ent-kpi">
+          <span className="ent-kpi-label">Críticos</span>
+          <div className={`ent-kpi-val ${criticalCount > 0 ? "is-danger" : "is-ok"}`}>
+            {criticalCount === 1 ? "1 item" : `${criticalCount} itens`}
+          </div>
+          <div className={`ent-kpi-sub ${criticalCount > 0 ? "is-red" : "is-green"}`}>
+            {criticalCount > 0 ? "Abaixo do mínimo (≤ 5 un)" : "Tudo abastecido"}
+          </div>
         </div>
       </div>
 

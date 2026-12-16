@@ -191,14 +191,6 @@ export default function OrdersPage() {
               Mostrando {pageSlice.length} de {filtered.length} pedidos registrados
             </p>
           </div>
-          <Link
-            className="ent-cta-primary"
-            to="/pedidos/novo"
-            state={{ backgroundLocation: location }}
-            style={{ textDecoration: "none" }}
-          >
-            + Novo pedido
-          </Link>
         </div>
 
         {error && <RetryMessage message={error} onRetry={() => reload()} />}

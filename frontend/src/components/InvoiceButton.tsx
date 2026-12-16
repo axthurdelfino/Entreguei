@@ -10,28 +10,25 @@ export default function InvoiceButton({ pedido }: { pedido: Order }) {
     setBusy(true);
     try {
       baixarInvoicePdf(pedido);
-      toast.success("Invoice PDF baixado.");
+      toast.success("PDF do pedido baixado.");
     } catch {
-      toast.error("Não foi possível gerar o invoice do pedido.");
+      toast.error("Não foi possível gerar o PDF do pedido.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div
-      className="order-invoice-actions"
-      aria-label={`Invoice do pedido #${pedido.id}`}
+    <button
+      type="button"
+      className="ent-btn-secondary"
+      style={{ height: 32, padding: "0 12px", fontSize: 12.5 }}
+      disabled={busy}
+      title="Gerar e baixar o recibo em PDF"
+      aria-label={`Baixar PDF do pedido #${pedido.id}`}
+      onClick={download}
     >
-      <button
-        type="button"
-        className="outline-button invoice-button"
-        disabled={busy}
-        title="Gerar e baixar o invoice em PDF"
-        onClick={download}
-      >
-        {busy ? "Gerando invoice…" : "Baixar invoice PDF"}
-      </button>
-    </div>
+      {busy ? "Gerando…" : "PDF"}
+    </button>
   );
 }

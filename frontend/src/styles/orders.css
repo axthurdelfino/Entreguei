@@ -202,7 +202,13 @@
   background: rgba(10, 20, 48, 0.38);
   z-index: 80;
   opacity: 1;
-  transition: opacity 220ms var(--ent-ease-out);
+  transition: opacity 240ms var(--ent-ease-out);
+}
+
+@starting-style {
+  .ent-drawer-scrim {
+    opacity: 0;
+  }
 }
 
 .ent-drawer-scrim[data-starting-style],
@@ -229,7 +235,14 @@
   display: flex;
   flex-direction: column;
   transform: translateX(0);
-  transition: transform 320ms var(--ent-ease-drawer);
+  will-change: transform;
+  transition: transform 340ms var(--ent-ease-drawer);
+}
+
+@starting-style {
+  .ent-drawer-popup {
+    transform: translateX(100%);
+  }
 }
 
 .ent-drawer-popup[data-starting-style],
@@ -482,6 +495,64 @@
   outline: none;
   background: #ffffff;
   border-color: var(--ent-blue-500, #3b6ef5);
+}
+
+/* Pagination & RetryMessage (Entreguei palette) */
+.ent-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 12.5px;
+  color: var(--ent-ink-subtle, #8e98b3);
+}
+
+.ent-pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ent-ink-muted, #5a6684);
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 12px;
+}
+
+.ent-page-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--ent-line, #e4e8f1);
+  background: var(--ent-surface, #ffffff);
+  color: var(--ent-ink, #0a1430);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 150ms var(--ent-ease-out), background-color 140ms var(--ent-ease-out);
+}
+
+.ent-page-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.ent-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ent-retry-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 13px;
 }
 
 @media (max-width: 1024px) {

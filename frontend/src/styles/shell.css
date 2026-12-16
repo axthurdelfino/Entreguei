@@ -344,6 +344,34 @@
   }
 }
 
+.ent-cta-navy {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ent-navy-950);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms var(--ent-ease-out), background-color 140ms var(--ent-ease-out);
+}
+
+.ent-cta-navy:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ent-cta-navy:hover {
+    background: var(--ent-navy-800);
+  }
+}
+
 /* ================= #4 NOTIFICATION POPOVER (origin: top right) ================= */
 .ent-popover-anchor {
   position: relative;

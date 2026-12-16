@@ -78,21 +78,45 @@ function getRouteMeta(pathname: string) {
     .toUpperCase();
 
   if (pathname.startsWith("/pedidos")) {
-    return { kicker: "OPERAÇÃO DIÁRIA", title: "Pedidos" };
+    return {
+      kicker: "OPERAÇÃO DIÁRIA",
+      title: "Pedidos",
+      cta: { label: "+ Novo pedido", variant: "primary" as const, action: "order" as const },
+    };
   }
   if (pathname.startsWith("/clientes")) {
-    return { kicker: "RELACIONAMENTO", title: "Clientes" };
+    return {
+      kicker: "RELACIONAMENTO",
+      title: "Clientes",
+      cta: { label: "+ Novo cliente", variant: "primary" as const, action: "crud-new" as const },
+    };
   }
   if (pathname.startsWith("/produtos")) {
-    return { kicker: "CATÁLOGO DA LOJA", title: "Produtos" };
+    return {
+      kicker: "CATÁLOGO DA LOJA",
+      title: "Produtos",
+      cta: { label: "+ Novo produto", variant: "primary" as const, action: "crud-new" as const },
+    };
   }
   if (pathname.startsWith("/movimentacoes-estoque")) {
-    return { kicker: "CONTROLE DE INVENTÁRIO", title: "Estoque" };
+    return {
+      kicker: "CONTROLE DE INVENTÁRIO",
+      title: "Estoque",
+      cta: null,
+    };
   }
   if (pathname.startsWith("/relatorios")) {
-    return { kicker: "INTELIGÊNCIA FINANCEIRA", title: "Relatórios" };
+    return {
+      kicker: "INTELIGÊNCIA FINANCEIRA",
+      title: "Relatórios",
+      cta: { label: "Exportar PDF", variant: "navy" as const, action: "export-pdf" as const },
+    };
   }
-  return { kicker: `VISÃO GERAL • HOJE, ${today}`, title: "Tudo sob controle." };
+  return {
+    kicker: `VISÃO GERAL • HOJE, ${today}`,
+    title: "Tudo sob controle.",
+    cta: { label: "+ Novo pedido", variant: "primary" as const, action: "order" as const },
+  };
 }
 
 function getInitials(login?: string) {
@@ -345,13 +369,27 @@ export default function Layout() {
               </div>
             </div>
 
-            <button
-              type="button"
-              className="ent-cta-primary"
-              onClick={openNewOrder}
-            >
-              <span>+ Novo pedido</span>
-            </button>
+            {meta.cta && (
+              <button
+                type="button"
+                className={
+                  meta.cta.variant === "navy"
+                    ? "ent-cta-navy"
+                    : "ent-cta-primary"
+                }
+                onClick={() => {
+                  if (meta.cta?.action === "order") {
+                    openNewOrder();
+                  } else if (meta.cta?.action === "crud-new") {
+                    window.dispatchEvent(new Event("entreguei:crud-new"));
+                  } else if (meta.cta?.action === "export-pdf") {
+                    window.dispatchEvent(new Event("entreguei:export-pdf"));
+                  }
+                }}
+              >
+                <span>{meta.cta.label}</span>
+              </button>
+            )}
           </div>
         </header>
 

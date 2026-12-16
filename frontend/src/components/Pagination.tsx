@@ -11,12 +11,14 @@ export default function Pagination({
 }) {
   const pages = Math.max(1, Math.ceil(total / size));
   return (
-    <div className="pagination">
+    <div className="ent-pagination">
       <span>
-        {total} registros · {size} por página
+        {total} {total === 1 ? "registro" : "registros"} · {size} por página
       </span>
-      <div>
+      <div className="ent-pagination-controls">
         <button
+          type="button"
+          className="ent-page-btn"
           aria-label="Página anterior"
           disabled={page <= 1}
           onClick={() => onChange(page - 1)}
@@ -24,9 +26,11 @@ export default function Pagination({
           ‹
         </button>
         <span>
-          Página {page} de {pages}
+          {page} / {pages}
         </span>
         <button
+          type="button"
+          className="ent-page-btn"
           aria-label="Próxima página"
           disabled={page >= pages}
           onClick={() => onChange(page + 1)}

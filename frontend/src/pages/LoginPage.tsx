@@ -3,16 +3,21 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { errorMessage } from "../hooks/useResource";
 import Icon from "../components/Icon";
+import ParcelBuddy from "../components/ParcelBuddy";
+import PixelDitherSky from "../components/PixelDitherSky";
+import "../styles/login.css";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { user, login } = useAuth();
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loginValue, setLoginValue] = useState("");
   const [senha, setSenha] = useState("");
   const [error, setError] = useState("");
+  const [errorTick, setErrorTick] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [mascotHovered, setMascotHovered] = useState(false);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -21,94 +26,129 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login(loginValue, senha, remember);
+      await login(loginValue.trim(), senha, remember);
       navigate("/dashboard");
     } catch (e) {
       setError(errorMessage(e));
+      setErrorTick((n) => n + 1);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="login-page">
-      <div className="login-presentation">
-        <div className="brand login-brand">
-          <span className="brand-mark">
-            <Icon name="bag" />
-          </span>{" "}
-          PediJa
-        </div>
-        <div className="presentation-copy">
-          <h1>
-            Gestão de pedidos
+    <div className="ent-login-page">
+      <section className="ent-login-left">
+        <header className="ent-brand-bar">
+          <div className="ent-brand-lockup">
+            <ParcelBuddy variant="prep" size={32} />
+            <span className="ent-brand-name">Entreguei</span>
+          </div>
+          <span className="ent-pill-badge">PAINEL OPERACIONAL</span>
+        </header>
+
+        <div className="ent-hero-wrap">
+          <h1 className="ent-hero-title">
+            Seu dia mais leve.
             <br />
-            simples, rápida e eficiente
+            Seus pedidos
+            <span>em movimento.</span>
           </h1>
-          <p>
-            Organize, acompanhe e entregue o melhor para seus clientes todos os
-            dias.
+          <p className="ent-hero-sub">
+            Acompanhe vendas, clientes, estoque e relatórios em um painel
+            rápido, claro e feito para a rotina da sua loja.
           </p>
+
+          <div
+            className="ent-mascot-card"
+            onMouseEnter={() => setMascotHovered(true)}
+            onMouseLeave={() => setMascotHovered(false)}
+          >
+            <div className="ent-mascot-stage">
+              <span className="ent-mascot-sprite is-prep">
+                <ParcelBuddy variant="prep" size={52} />
+              </span>
+              <span className="ent-mascot-sprite is-done">
+                <ParcelBuddy variant="done" size={52} />
+              </span>
+            </div>
+            <div className="ent-mascot-copy">
+              <div className="ent-mascot-top">
+                <span className="ent-mascot-status">
+                  {mascotHovered
+                    ? "• PEDIDO #1048 • ENTREGUE"
+                    : "• PEDIDO #1048 • EM PREPARO"}
+                </span>
+                <span className="ent-mascot-hint">
+                  {mascotHovered ? "Confirmado ✓" : "Passe o cursor"}
+                </span>
+              </div>
+              <p className="ent-mascot-title">
+                {mascotHovered
+                  ? "Pedido entregue e confirmado!"
+                  : "Tudo sob controle na sua loja"}
+              </p>
+              <p className="ent-mascot-sub">
+                Pedidos, clientes e estoque sincronizados em tempo real
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="presentation-features">
+
+        <footer className="ent-login-footer">
+          <span>© 2026 Entreguei</span>
+          <div className="ent-login-footer-links">
+            <span>Privacidade</span>
+            <span>Termos de uso</span>
+          </div>
+        </footer>
+      </section>
+
+      <section className="ent-login-right">
+        <PixelDitherSky />
+
+        <form
+          key={errorTick}
+          className={`ent-login-card ${error ? "is-error" : ""}`}
+          onSubmit={submit}
+        >
           <div>
-            <span>
-              <Icon name="bag" />
-            </span>
-            <p>
-              <strong>Centralize seus pedidos</strong>
-              <small>Tenha todos os pedidos em um só lugar.</small>
+            <p className="ent-card-kicker">ACESSO À CONTA</p>
+            <h2 className="ent-card-title">Acesse sua conta</h2>
+            <p className="ent-card-sub">
+              Entre com seu usuário e senha para gerenciar sua loja.
             </p>
           </div>
-          <div>
-            <span>
-              <Icon name="clients" />
-            </span>
-            <p>
-              <strong>Atenda seus clientes melhor</strong>
-              <small>Informações completas para decisões rápidas.</small>
-            </p>
-          </div>
-          <div>
-            <span>
-              <Icon name="reports" />
-            </span>
-            <p>
-              <strong>Acompanhe seus resultados</strong>
-              <small>Relatórios claros para impulsionar suas vendas.</small>
-            </p>
-          </div>
-        </div>
-      </div>
-      <div className="login-content">
-        <form className="login-card" onSubmit={submit}>
-          <h2>Entrar no PediJa</h2>
-          <p>Acesse sua conta para gerenciar pedidos</p>
-          <label>
-            Usuário
+
+          <div className="ent-field">
+            <label htmlFor="ent-login-user">Usuário</label>
             <input
+              id="ent-login-user"
               value={loginValue}
               onChange={(e) => setLoginValue(e.target.value)}
-              placeholder="Digite seu login"
+              placeholder="Digite seu usuário"
               required
               autoComplete="username"
             />
-          </label>
-          <label>
-            Senha
-            <div className="password-input">
+          </div>
+
+          <div className="ent-field">
+            <div className="ent-field-head">
+              <label htmlFor="ent-login-pass">Senha</label>
+            </div>
+            <div className="ent-password-wrap">
               <input
+                id="ent-login-pass"
                 type={showPassword ? "text" : "password"}
-                aria-label="Senha"
-                required
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="Digite sua senha"
+                required
                 autoComplete="current-password"
               />
               <button
                 type="button"
-                className="password-toggle"
+                className="ent-eye-btn"
                 aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((v) => !v)}
@@ -116,29 +156,43 @@ export default function LoginPage() {
                 <Icon name="eye" />
               </button>
             </div>
-          </label>
-          <div className="login-options">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-              />{" "}
-              Lembrar-me
-            </label>
-            <span>Problemas de acesso? Contate o administrador.</span>
           </div>
+
+          <label className="ent-remember">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            Manter conectado neste dispositivo
+          </label>
+
           {error && (
-            <div className="form-error" role="alert">
+            <div className="ent-form-error" role="alert">
               {error}
             </div>
           )}
-          <button className="primary-button login-button" disabled={loading}>
-            {loading ? "Entrando..." : "Entrar"}
+
+          <button
+            type="submit"
+            className="ent-submit-btn"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <span className="ent-spinner" aria-hidden="true" />
+                Entrando…
+              </>
+            ) : (
+              <>Entrar no painel ↗</>
+            )}
           </button>
+
+          <p className="ent-card-foot">
+            Problemas de acesso? <span>Contate o administrador</span>
+          </p>
         </form>
-        <footer>© 2026 PediJa. Todos os direitos reservados.</footer>
-      </div>
+      </section>
     </div>
   );
 }

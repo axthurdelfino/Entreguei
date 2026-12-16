@@ -1,5 +1,14 @@
 package application.pedija.services;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import application.pedija.dto.ResponseDashboard;
 import application.pedija.dto.ResponseProduct;
 import application.pedija.dto.ResponseSalesByProduct;
@@ -8,13 +17,6 @@ import application.pedija.exceptions.BusinessException;
 import application.pedija.mappers.ProductMapper;
 import application.pedija.repositories.OrderRepository;
 import application.pedija.repositories.ProductRepository;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDateTime;
-import java.util.List;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DashboardService {
@@ -57,9 +59,8 @@ public class DashboardService {
 
     BigDecimal revenue =
         orderRepository.sumRevenueByPeriod(PAID_STATUSES, from, to);
-    BigDecimal faturamento = revenue != null
-                                 ? revenue.setScale(2, RoundingMode.HALF_UP)
-                                 : BigDecimal.ZERO.setScale(2);
+    BigDecimal faturamento = revenue != null ? revenue.setScale(2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO.setScale(2);
 
     long totalPedidos = orderRepository.countByPeriod(from, to);
     long pedidosPagos =

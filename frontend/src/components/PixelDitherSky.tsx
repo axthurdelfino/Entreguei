@@ -20,16 +20,18 @@ const PALETTE = [
 ];
 
 const STARS = [
-  { x: 18, y: 12, phase: 0.2, cross: true },
-  { x: 34, y: 8, phase: 1.4, cross: false },
-  { x: 52, y: 18, phase: 2.5, cross: true },
-  { x: 24, y: 30, phase: 3.1, cross: false },
-  { x: 14, y: 66, phase: 0.9, cross: true },
-  { x: 30, y: 74, phase: 2.0, cross: false },
-  { x: 46, y: 70, phase: 4.2, cross: false },
+  { x: 6, y: 18, phase: 0.4, cross: false },
+  { x: 14, y: 11, phase: 0.2, cross: true },
+  { x: 28, y: 8, phase: 1.4, cross: false },
+  { x: 48, y: 16, phase: 2.5, cross: true },
+  { x: 10, y: 36, phase: 3.1, cross: false },
+  { x: 18, y: 52, phase: 4.4, cross: false },
+  { x: 12, y: 70, phase: 0.9, cross: true },
+  { x: 28, y: 76, phase: 2.0, cross: false },
+  { x: 46, y: 72, phase: 4.2, cross: false },
   { x: 64, y: 76, phase: 1.1, cross: true },
   { x: 74, y: 26, phase: 3.6, cross: false },
-  { x: 8, y: 46, phase: 5.0, cross: false },
+  { x: 5, y: 58, phase: 5.0, cross: false },
 ];
 
 export default function PixelDitherSky() {
@@ -62,19 +64,19 @@ export default function PixelDitherSky() {
         for (let x = 0; x < W; x++) {
           const nx = x / W;
 
-          // Seamless fade from solid #0A1430 on the left edge into rich glow on the right
-          const leftMask = Math.max(0, Math.min(1, (nx - 0.04) / 0.34));
-          const cx = 0.84 + Math.sin(t) * 0.05;
-          const cy = 0.56 + Math.cos(t * 0.8) * 0.06;
-          const dist = Math.hypot((nx - cx) * 1.05, (ny - cy) * 0.95);
-          const radial = Math.max(0, 1 - dist * 1.15);
+          // Seamless dither starting right at the left edge so pixels frame both sides of the card
+          const leftMask = Math.pow(Math.max(0, Math.min(1, nx / 0.2)), 0.75);
+          const cx = 0.64 + Math.sin(t) * 0.05;
+          const cy = 0.54 + Math.cos(t * 0.8) * 0.06;
+          const dist = Math.hypot((nx - cx) * 0.95, (ny - cy) * 0.92);
+          const radial = Math.max(0, 1 - dist * 0.96);
 
           // Subtle vertical aurora ribbon on the lower-right
           const aurora =
-            Math.max(0, 1 - Math.hypot((nx - 0.88) * 1.3, (ny - 0.64) * 2.1)) *
+            Math.max(0, 1 - Math.hypot((nx - 0.82) * 1.15, (ny - 0.62) * 1.85)) *
             (0.85 + 0.15 * Math.sin(t * 1.4));
 
-          let level = (radial * 0.78 + aurora * 0.38) * leftMask;
+          let level = (radial * 0.82 + aurora * 0.36) * leftMask;
           level = Math.max(0, Math.min(0.999, level));
 
           const scaled = level * (PALETTE.length - 1);

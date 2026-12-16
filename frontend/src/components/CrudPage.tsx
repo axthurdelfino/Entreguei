@@ -136,7 +136,7 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
           )}
           <fieldset
             disabled={crud.busy}
-            style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 14 }}
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}
           >
             {fields.map((f) => (
               <div className="ent-form-field" key={f.key}>

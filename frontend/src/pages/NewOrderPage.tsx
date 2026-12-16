@@ -68,7 +68,7 @@ export default function NewOrderPage() {
 
       <fieldset
         disabled={saving}
-        style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 16 }}
+        style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}
       >
         <div className="ent-detail-card">
           <div className="ent-form-grid-2">

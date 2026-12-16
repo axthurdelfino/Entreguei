@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { clientService } from "../services/clientService";
-import { productService } from "../services/productService";
 import { orderService } from "../services/orderService";
-import { useResource, errorMessage } from "./useResource";
-import type { Client, Product, PaymentMethod } from "../types";
+import { productService } from "../services/productService";
+import type { Client, PaymentMethod, Product } from "../types";
+import { errorMessage, useResource } from "./useResource";
 const load = async () => {
   const [clients, products] = await Promise.all([
     clientService.findAll(),

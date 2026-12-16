@@ -1,0 +1,170 @@
+/* ============================================================
+   ENTREGUEI — RELATÓRIOS (SPRINT 6)
+   ============================================================ */
+
+.ent-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ent-period-bar {
+  background: var(--ent-surface, #ffffff);
+  border-radius: 20px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ent-date-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid var(--ent-line, #e4e8f1);
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 11.5px;
+  color: var(--ent-ink-muted, #5a6684);
+}
+
+.ent-date-wrap input {
+  border: none;
+  background: transparent;
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 12px;
+  color: var(--ent-ink, #0a1430);
+  outline: none;
+}
+
+.ent-segmented.is-navy .ent-segmented-thumb {
+  background: var(--ent-navy-950, #0a1430);
+}
+
+.ent-segmented.is-navy .ent-segmented-btn.is-active {
+  color: #ffffff;
+}
+
+/* Charts Row */
+.ent-charts-row {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 16px;
+}
+
+.ent-pico-pill {
+  background: var(--ent-blue-soft, #e7eeff);
+  color: var(--ent-blue-500, #3b6ef5);
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ent-area-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ent-area-plot-row {
+  display: flex;
+  gap: 14px;
+  height: 310px;
+}
+
+.ent-y-axis {
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 11px;
+  color: var(--ent-ink-subtle, #8e98b3);
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+.ent-svg-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.ent-svg-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ent-area-x-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-left: 76px;
+  font-family: var(--ent-font-mono, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ent-ink-subtle, #8e98b3);
+}
+
+/* Payment Breakdown */
+.ent-pay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ent-pay-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ent-pay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ent-ink, #0a1430);
+}
+
+.ent-pay-track {
+  height: 7px;
+  background: #eef2f7;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ent-pay-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.ent-pay-note {
+  margin-top: auto;
+  background: #f4f7ff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--ent-navy-950, #0a1430);
+}
+
+.ent-tables-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px;
+}
+
+@media (max-width: 1120px) {
+  .ent-charts-row,
+  .ent-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}

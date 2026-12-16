@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useCrud } from "../hooks/useCrud";
-import Pagination from "./Pagination";
-import Dialog, { DialogCancel } from "./Dialog";
-import HoldConfirmButton from "./HoldConfirmButton";
 import { useFormGuard } from "../contexts/LeaveGuardContext";
-import RetryMessage from "./RetryMessage";
+import { useCrud } from "../hooks/useCrud";
 import "../styles/dashboard.css";
 import "../styles/orders.css";
+import Dialog, { DialogCancel } from "./Dialog";
+import HoldConfirmButton from "./HoldConfirmButton";
+import Pagination from "./Pagination";
+import RetryMessage from "./RetryMessage";
 
 type Input = Record<string, string | number>;
 
@@ -80,7 +80,6 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
     setFormOpen(false);
   }
 
-  // Listen to Topbar "+ Novo cliente" / "+ Novo produto" CTA so there's zero button duplication
   useEffect(() => {
     function openNew() {
       setId(undefined);
@@ -100,10 +99,11 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
     if (await crud.save(form, id)) {
       setFormOpen(false);
       toast.success(
-        isEdit ? "Registro atualizado com sucesso." : "Registro cadastrado com sucesso.",
+        isEdit
+          ? "Registro atualizado com sucesso."
+          : "Registro cadastrado com sucesso.",
       );
       if (!isEdit) {
-        // Highlight newest row briefly once reloaded
         setTimeout(() => {
           const newest = crud.data.find((r) => !prevIds.has(r.id));
           if (newest) setJustCreatedId(newest.id);
@@ -120,9 +120,12 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
         <RetryMessage message={crud.error} onRetry={() => crud.reload()} />
       )}
 
-      {/* Slide-Over Drawer (#2) for Create / Edit */}
       <Dialog
-        title={id ? `Editar ${title.toLowerCase().replace(/s$/, "")}` : ctaLabel.replace(/^\+\s*/, "")}
+        title={
+          id
+            ? `Editar ${title.toLowerCase().replace(/s$/, "")}`
+            : ctaLabel.replace(/^\+\s*/, "")
+        }
         open={formOpen}
         variant="drawer"
         onClose={() => setFormOpen(false)}
@@ -136,7 +139,15 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
           )}
           <fieldset
             disabled={crud.busy}
-            style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}
+            style={{
+              border: 0,
+              padding: 0,
+              margin: 0,
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
           >
             {fields.map((f) => (
               <div className="ent-form-field" key={f.key}>
@@ -174,18 +185,18 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
 
           <div className="ent-form-foot">
             <DialogCancel />
-            <button type="submit" className="ent-cta-primary" disabled={crud.busy}>
-              {crud.busy
-                ? "Salvando…"
-                : id
-                  ? "Salvar alterações"
-                  : "Cadastrar"}
+            <button
+              type="submit"
+              className="ent-cta-primary"
+              disabled={crud.busy}
+            >
+              {crud.busy ? "Salvando…" : id ? "Salvar alterações" : "Cadastrar"}
             </button>
           </div>
         </form>
       </Dialog>
 
-      {/* Main List Card */}
+      {}
       <section className="ent-card">
         <div className="ent-card-head" style={{ marginBottom: 16 }}>
           <div>
@@ -206,7 +217,9 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
         </div>
 
         {crud.loading ? (
-          <p className="ent-loading" role="status">Carregando…</p>
+          <p className="ent-loading" role="status">
+            Carregando…
+          </p>
         ) : crud.data.length === 0 ? (
           <div className="ent-empty">Nenhum registro encontrado.</div>
         ) : (
@@ -225,7 +238,9 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
                   {pageSlice.map((row) => (
                     <tr
                       key={row.id}
-                      className={row.id === justCreatedId ? "ent-row-new" : undefined}
+                      className={
+                        row.id === justCreatedId ? "ent-row-new" : undefined
+                      }
                     >
                       {columns.map((c) => (
                         <td
@@ -241,7 +256,11 @@ export default function CrudPage<T extends { id: number }, I extends Input>({
                             type="button"
                             disabled={crud.busy}
                             className="ent-btn-secondary"
-                            style={{ height: 32, padding: "0 12px", fontSize: 12.5 }}
+                            style={{
+                              height: 32,
+                              padding: "0 12px",
+                              fontSize: 12.5,
+                            }}
                             onClick={() => {
                               setId(row.id);
                               setForm(toInput(row));

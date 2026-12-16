@@ -1,38 +1,68 @@
 import { useEffect, useRef } from "react";
 
-// 4x4 Bayer ordered-dithering threshold matrix normalized to [0..1)
-const BAYER_4X4 = [
+const BAYER = [
   [0, 8, 2, 10],
   [12, 4, 14, 6],
   [3, 11, 1, 9],
   [15, 7, 13, 5],
-].map((row) => row.map((v) => (v + 0.5) / 16));
-
-// Ordered color stops matching the Entreguei night-to-aurora pixel sky
-const PALETTE = [
-  [10, 20, 48], // #0A1430 deep navy (seamless continuation from left panel)
-  [18, 38, 92], // #12265C midnight navy
-  [34, 72, 178], // #2248B2 deep royal
-  [59, 110, 245], // #3B6EF5 Entreguei royal blue
-  [120, 166, 255], // #78A6FF sky blue
-  [208, 231, 255], // #D0E7FF pale ice
-  [134, 239, 172], // #86EFAC soft mint aurora
 ];
 
-const STARS = [
-  { x: 6, y: 18, phase: 0.4, cross: false },
-  { x: 14, y: 11, phase: 0.2, cross: true },
-  { x: 28, y: 8, phase: 1.4, cross: false },
-  { x: 48, y: 16, phase: 2.5, cross: true },
-  { x: 10, y: 36, phase: 3.1, cross: false },
-  { x: 18, y: 52, phase: 4.4, cross: false },
-  { x: 12, y: 70, phase: 0.9, cross: true },
-  { x: 28, y: 76, phase: 2.0, cross: false },
-  { x: 46, y: 72, phase: 4.2, cross: false },
-  { x: 64, y: 76, phase: 1.1, cross: true },
-  { x: 74, y: 26, phase: 3.6, cross: false },
-  { x: 5, y: 58, phase: 5.0, cross: false },
+const MOON_GRID = [
+  "......YYYY......",
+  "....YYWWWW......",
+  "...YWWWW........",
+  "..YWWWW.........",
+  ".YWWWC..........",
+  ".YWWC...........",
+  "YWWWC...........",
+  "YWWWC...........",
+  "YWWWC...........",
+  "YWWWC.......S...",
+  ".YWWC......SSS..",
+  ".YWWWC......S...",
+  "..YWWWW.........",
+  "...YWWWWWW......",
+  "....YYWWWWYY....",
+  "......YYYY......",
 ];
+
+const MOON_PAL: Record<string, string> = {
+  W: "#FFFFFF",
+  Y: "#DCE6FF",
+  C: "#9DB8FF",
+  S: "#86EFAC",
+};
+
+const V_STOPS = [
+  "#0A1430",
+  "#162C6B",
+  "#2E5CE6",
+  "#6690FF",
+  "#BDD3FF",
+  "#E8F2FF",
+  "#DDF5EC",
+  "#8CE0C3",
+  "#3B6EF5",
+  "#1A3378",
+  "#0A1430",
+];
+
+const SEAM_RAMP = ["#0A1430", "#0F1E4A"];
+
+const STARS: Array<[number, number, number]> = [
+  [0.2, 0.06, 1],
+  [0.33, 0.09, 2],
+  [0.52, 0.05, 1],
+  [0.66, 0.08, 1],
+  [0.72, 0.14, 2],
+  [0.22, 0.87, 2],
+  [0.38, 0.91, 1],
+  [0.68, 0.89, 1],
+  [0.83, 0.85, 2],
+  [0.88, 0.92, 1],
+];
+
+const PX = 10;
 
 export default function PixelDitherSky() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -43,100 +73,117 @@ export default function PixelDitherSky() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const W = 84;
-    const H = 84;
-    canvas.width = W;
-    canvas.height = H;
+    let phase = 0;
+    let rafId = 0;
+
+    function resizeCanvas() {
+      if (!canvas?.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.ceil(rect.width / PX));
+      canvas.height = Math.max(1, Math.ceil(rect.height / PX));
+    }
+
+    function drawSky(t: number) {
+      if (!canvas || !ctx) return;
+      const cols = canvas.width;
+      const rows = canvas.height;
+      const isDesktop = window.innerWidth > 1024;
+      const shift = Math.sin(t * 0.00055) * 0.08;
+
+      for (let y = 0; y < rows; y++) {
+        const ty = y / Math.max(1, rows - 1);
+        const shiftedY = Math.max(0, Math.min(1, ty + shift));
+        const vSeg = shiftedY * (V_STOPS.length - 1);
+        const vi = Math.min(V_STOPS.length - 2, Math.floor(vSeg));
+        const vFrac = vSeg - vi;
+
+        for (let x = 0; x < cols; x++) {
+          const tx = x / Math.max(1, cols - 1);
+          const thresh = (BAYER[y % 4][x % 4] + 0.5) / 16;
+          const seamWave = Math.sin(ty * Math.PI * 2.5 + t * 0.0007) * 0.035;
+          const eastFactor = isDesktop
+            ? Math.max(0, Math.min(1, (tx - 0.05 + seamWave) / 0.24))
+            : 1;
+
+          const hWave = Math.sin(tx * Math.PI * 2 + t * 0.0006) * 0.06;
+          const vf = Math.max(0, Math.min(1, vFrac + hWave));
+          const skyCol = vf > thresh ? V_STOPS[vi + 1] : V_STOPS[vi];
+
+          let col: string;
+          if (eastFactor <= 0) {
+            col = "#0A1430";
+          } else if (eastFactor < 1) {
+            const sSeg = eastFactor * 2;
+            col =
+              sSeg < 1
+                ? sSeg > thresh
+                  ? SEAM_RAMP[1]
+                  : SEAM_RAMP[0]
+                : sSeg - 1 > thresh
+                  ? skyCol
+                  : SEAM_RAMP[1];
+          } else {
+            col = skyCol;
+          }
+
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // Draw pixel stars (twinkling)
+      for (let i = 0; i < STARS.length; i++) {
+        const [sx, sy, sz] = STARS[i];
+        const blink = 0.55 + 0.45 * Math.sin(t * 0.002 + i * 1.7);
+        ctx.fillStyle = `rgba(255,255,255,${blink.toFixed(2)})`;
+        const gx = Math.floor(sx * cols);
+        const gy = Math.floor(sy * rows);
+        ctx.fillRect(gx, gy, 1, 1);
+        if (sz === 2) {
+          ctx.fillRect(gx - 1, gy, 3, 1);
+          ctx.fillRect(gx, gy - 1, 1, 3);
+        }
+      }
+
+      // Draw pixel crescent moon in top-right
+      const mx = Math.max(2, cols - 12);
+      const my = 3;
+      for (let y = 0; y < MOON_GRID.length; y += 2) {
+        for (let x = 0; x < MOON_GRID[y].length; x += 2) {
+          const ch = MOON_GRID[y][x];
+          if (MOON_PAL[ch]) {
+            ctx.fillStyle = MOON_PAL[ch];
+            ctx.fillRect(mx + x / 2, my + y / 2, 1, 1);
+          }
+        }
+      }
+    }
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    let rafId = 0;
 
-    function draw(timeMs: number) {
-      if (!ctx) return;
-      const t = reducedMotion ? 0 : timeMs * 0.00035;
-      const img = ctx.createImageData(W, H);
-      const data = img.data;
+    const handleResize = () => {
+      resizeCanvas();
+      drawSky(phase);
+    };
 
-      for (let y = 0; y < H; y++) {
-        const ny = y / H;
-        for (let x = 0; x < W; x++) {
-          const nx = x / W;
+    resizeCanvas();
+    window.addEventListener("resize", handleResize);
 
-          // Seamless dither starting right at the left edge so pixels frame both sides of the card
-          const leftMask = Math.pow(Math.max(0, Math.min(1, nx / 0.2)), 0.75);
-          const cx = 0.64 + Math.sin(t) * 0.05;
-          const cy = 0.54 + Math.cos(t * 0.8) * 0.06;
-          const dist = Math.hypot((nx - cx) * 0.95, (ny - cy) * 0.92);
-          const radial = Math.max(0, 1 - dist * 0.96);
-
-          // Subtle vertical aurora ribbon on the lower-right
-          const aurora =
-            Math.max(0, 1 - Math.hypot((nx - 0.82) * 1.15, (ny - 0.62) * 1.85)) *
-            (0.85 + 0.15 * Math.sin(t * 1.4));
-
-          let level = (radial * 0.82 + aurora * 0.36) * leftMask;
-          level = Math.max(0, Math.min(0.999, level));
-
-          const scaled = level * (PALETTE.length - 1);
-          const idx = Math.floor(scaled);
-          const frac = scaled - idx;
-          const threshold = BAYER_4X4[y & 3][x & 3];
-          const chosen =
-            frac > threshold ? Math.min(idx + 1, PALETTE.length - 1) : idx;
-          const [r, g, b] = PALETTE[chosen];
-
-          const offset = (y * W + x) * 4;
-          data[offset] = r;
-          data[offset + 1] = g;
-          data[offset + 2] = b;
-          data[offset + 3] = 255;
-        }
-      }
-
-      ctx.putImageData(img, 0, 0);
-
-      // Crescent pixel moon (top-right)
-      const moonX = 72;
-      const moonY = 10;
-      for (let dy = -6; dy <= 6; dy++) {
-        for (let dx = -6; dx <= 6; dx++) {
-          const inOuter = dx * dx + dy * dy <= 30;
-          const inCut = (dx - 2.6) * (dx - 2.6) + (dy + 0.8) * (dy + 0.8) <= 20;
-          if (inOuter && !inCut) {
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fillRect(moonX + dx, moonY + dy, 1, 1);
-          }
-        }
-      }
-      // Subtle mint star next to crescent moon
-      ctx.fillStyle = "#86EFAC";
-      ctx.fillRect(moonX + 3, moonY + 2, 1, 1);
-
-      // Twinkling pixel stars
-      for (const s of STARS) {
-        const pulse = reducedMotion
-          ? 0.9
-          : 0.45 + 0.55 * Math.sin(timeMs * 0.002 + s.phase);
-        ctx.fillStyle = `rgba(255, 255, 255, ${pulse.toFixed(2)})`;
-        ctx.fillRect(s.x, s.y, 1, 1);
-        if (s.cross && pulse > 0.65) {
-          ctx.fillStyle = `rgba(219, 234, 254, ${(pulse * 0.7).toFixed(2)})`;
-          ctx.fillRect(s.x - 1, s.y, 1, 1);
-          ctx.fillRect(s.x + 1, s.y, 1, 1);
-          ctx.fillRect(s.x, s.y - 1, 1, 1);
-          ctx.fillRect(s.x, s.y + 1, 1, 1);
-        }
-      }
-
-      if (!reducedMotion) {
-        rafId = window.requestAnimationFrame(draw);
-      }
+    if (reducedMotion) {
+      drawSky(0);
+    } else {
+      const tick = (now: number) => {
+        phase = now;
+        drawSky(now);
+        rafId = window.requestAnimationFrame(tick);
+      };
+      rafId = window.requestAnimationFrame(tick);
     }
 
-    draw(0);
     return () => {
+      window.removeEventListener("resize", handleResize);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -144,7 +191,8 @@ export default function PixelDitherSky() {
   return (
     <canvas
       ref={canvasRef}
-      className="entreguei-sky-canvas"
+      className="ent-pixel-sky"
+      data-testid="pixel-sky-canvas"
       aria-hidden="true"
     />
   );

@@ -169,22 +169,25 @@ export default function ReportsPage() {
 
   const maxVal = Math.max(100, Math.ceil((peakItem.total * 1.18) / 100) * 100);
   const svgW = 606;
+  const svgH = 310;
+  const padX = 12;
   const plotTop = 10;
   const plotBottom = 300;
 
   const svgPoints = useMemo(() => {
     const n = Math.max(1, series.length - 1);
     return series.map((item, idx) => ({
-      x: (idx / n) * svgW,
+      x: padX + (idx / n) * (svgW - padX * 2),
       y: plotBottom - (item.total / maxVal) * (plotBottom - plotTop),
     }));
   }, [series, maxVal]);
 
   const linePath = useMemo(() => buildSmoothPath(svgPoints), [svgPoints]);
-  const areaPath = linePath
-    ? `${linePath} L ${svgW} ${plotBottom} L 0 ${plotBottom} Z`
-    : "";
-  const peakPoint = svgPoints[peakItem.idx] || { x: 0, y: plotBottom };
+  const areaPath =
+    linePath && svgPoints.length > 0
+      ? `${linePath} L ${svgPoints[svgPoints.length - 1].x.toFixed(1)} ${plotBottom} L ${svgPoints[0].x.toFixed(1)} ${plotBottom} Z`
+      : "";
+  const peakPoint = svgPoints[peakItem.idx] || { x: padX, y: plotBottom };
 
   // Payment method distribution from confirmed orders
   const paymentBreakdown = useMemo(() => {
@@ -337,13 +340,8 @@ export default function ReportsPage() {
             </div>
             <div className="ent-kpi">
               <span className="ent-kpi-label">A receber</span>
-              <div
-                className="ent-kpi-val"
-                style={{ color: "var(--ent-blue-500)" }}
-              >
-                {money(r.pending)}
-              </div>
-              <div className="ent-kpi-sub">
+              <div className="ent-kpi-val is-blue">{money(r.pending)}</div>
+              <div className="ent-kpi-sub is-blue">
                 {pendingOrdersCount}{" "}
                 {pendingOrdersCount === 1
                   ? "pedido em aberto"
@@ -447,17 +445,17 @@ export default function ReportsPage() {
                           vectorEffect="non-scaling-stroke"
                         />
                       )}
-                      {peakItem.total > 0 && (
-                        <circle
-                          cx={peakPoint.x}
-                          cy={peakPoint.y}
-                          r="4.5"
-                          fill="#FFFFFF"
-                          stroke="#3B6EF5"
-                          strokeWidth="2"
-                        />
-                      )}
                     </svg>
+                    {peakItem.total > 0 && (
+                      <span
+                        className="ent-peak-dot"
+                        style={{
+                          left: `${(peakPoint.x / svgW) * 100}%`,
+                          top: `${(peakPoint.y / svgH) * 100}%`,
+                        }}
+                        title={`Pico: ${money(peakItem.total)}`}
+                      />
+                    )}
                   </div>
                 </div>
                 <div className="ent-area-x-axis">

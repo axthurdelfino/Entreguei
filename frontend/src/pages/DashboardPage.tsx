@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useReports } from "../hooks/useReports";
 import { productService } from "../services/productService";
-import { brazilDateKeys, dateTime, money, today } from "../utils/format";
+import { brazilDateKeys, money, paymentLabel, shortDateTime, today } from "../utils/format";
 import type { OrderStatus, Product } from "../types";
 import RetryMessage from "../components/RetryMessage";
 import "../styles/dashboard.css";
@@ -11,10 +11,10 @@ const STATUS_META: Record<
   OrderStatus,
   { label: string; color: string; pillClass: string }
 > = {
-  ENVIADO: { label: "Entregues / Enviados", color: "#16a34a", pillClass: "is-enviado" },
+  ENVIADO: { label: "Entregues", color: "#15885a", pillClass: "is-enviado" },
   PAGO: { label: "Pagos", color: "#3b6ef5", pillClass: "is-pago" },
-  PENDENTE: { label: "Pendentes", color: "#d97706", pillClass: "is-pendente" },
-  CANCELADO: { label: "Cancelados", color: "#dc2626", pillClass: "is-cancelado" },
+  PENDENTE: { label: "Pendentes", color: "#b4760a", pillClass: "is-pendente" },
+  CANCELADO: { label: "Cancelados", color: "#cf3e3e", pillClass: "is-cancelado" },
 };
 
 const STATUS_ORDER: OrderStatus[] = ["ENVIADO", "PAGO", "PENDENTE", "CANCELADO"];
@@ -285,7 +285,7 @@ export default function DashboardPage() {
                       {order.clienteNome || `Cliente #${order.clienteId}`}
                     </td>
                     <td style={{ color: "var(--ent-ink-muted)" }}>
-                      {dateTime(order.dataPedido)}
+                      {shortDateTime(order.dataPedido)}
                     </td>
                     <td className="ent-money">{money(order.valorTotal)}</td>
                     <td>
@@ -302,7 +302,9 @@ export default function DashboardPage() {
                       </span>
                     </td>
                     <td>
-                      <span className="ent-pay-tag">{order.paymentMethod}</span>
+                      <span className="ent-pay-tag">
+                        {paymentLabel(order.paymentMethod)}
+                      </span>
                     </td>
                   </tr>
                 ))}

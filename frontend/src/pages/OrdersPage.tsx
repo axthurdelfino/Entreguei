@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { toast } from "sonner";
 import {
   orderService,
   ordersChanged,
@@ -10,15 +11,15 @@ import Pagination from "../components/Pagination";
 import RetryMessage from "../components/RetryMessage";
 import StatusBadge from "../components/StatusBadge";
 import InvoiceButton from "../components/InvoiceButton";
-import { dateTime, money, today } from "../utils/format";
+import { money, paymentLabel, shortDateTime } from "../utils/format";
 import "../styles/dashboard.css";
 import "../styles/orders.css";
 
-const STATUS_OPTIONS = [
+const STATUS_CHIPS = [
   { value: "", label: "Todos" },
-  { value: "PENDENTE", label: "Pendente" },
   { value: "PAGO", label: "Pago" },
-  { value: "ENVIADO", label: "Enviado" },
+  { value: "PENDENTE", label: "Pendente" },
+  { value: "ENVIADO", label: "Entregue" },
   { value: "CANCELADO", label: "Cancelado" },
 ];
 
@@ -26,8 +27,8 @@ export default function OrdersPage() {
   const [filters, setFilters] = useState<OrderFilters>({});
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [statusOpen, setStatusOpen] = useState(false);
-  const statusAnchorRef = useRef<HTMLDivElement>(null);
+  const [advOpen, setAdvOpen] = useState(false);
+  const advAnchorRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
 
   const loader = useCallback(() => orderService.findAll(filters), [filters]);
@@ -39,14 +40,14 @@ export default function OrdersPage() {
   } = useResource(loader, [], ordersChanged);
 
   useEffect(() => {
-    if (!statusOpen) return;
+    if (!advOpen) return;
     function onOutside(e: MouseEvent) {
-      if (statusAnchorRef.current && !statusAnchorRef.current.contains(e.target as Node)) {
-        setStatusOpen(false);
+      if (advAnchorRef.current && !advAnchorRef.current.contains(e.target as Node)) {
+        setAdvOpen(false);
       }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setStatusOpen(false);
+      if (e.key === "Escape") setAdvOpen(false);
     }
     document.addEventListener("mousedown", onOutside);
     document.addEventListener("keydown", onKey);
@@ -54,7 +55,7 @@ export default function OrdersPage() {
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
     };
-  }, [statusOpen]);
+  }, [advOpen]);
 
   const filtered = orders.filter((o) =>
     `${o.id} ${o.clienteNome}`.toLowerCase().includes(search.toLowerCase()),
@@ -67,48 +68,87 @@ export default function OrdersPage() {
     setFilters((f) => ({ ...f, [field]: value }));
   }
 
-  const currentStatusLabel =
-    STATUS_OPTIONS.find((opt) => opt.value === (filters.status || ""))?.label ||
-    "Todos";
+  // Export CSV triggered from Topbar "Exportar" button (matching Figma 03 — Pedidos)
+  const exportCsv = useCallback(() => {
+    const cell = (v: unknown) =>
+      '"' +
+      String(v)
+        .replace(/^(\s*[=+@-]|[\t\r\n])/, "'$1")
+        .replace(/"/g, '""') +
+      '"';
+    const rows = [
+      ["Pedido", "Cliente", "Data", "Itens", "Status", "Pagamento", "Total"],
+      ...filtered.map((o) => [
+        o.id,
+        o.clienteNome,
+        o.dataPedido,
+        o.items.reduce((s, i) => s + i.quantidade, 0),
+        o.status,
+        o.paymentMethod,
+        o.valorTotal.toFixed(2),
+      ]),
+    ];
+    const url = URL.createObjectURL(
+      new Blob(
+        ["\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n")],
+        { type: "text/csv;charset=utf-8" },
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "entreguei-pedidos.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Pedidos exportados em CSV.");
+  }, [filtered]);
+
+  useEffect(() => {
+    window.addEventListener("entreguei:export-orders", exportCsv);
+    return () => window.removeEventListener("entreguei:export-orders", exportCsv);
+  }, [exportCsv]);
 
   const totalAmount = filtered.reduce((sum, o) => sum + o.valorTotal, 0);
-  const todayCount = filtered.filter((o) => o.dataPedido.startsWith(today())).length;
+  const paidCount = filtered.filter((o) => o.status === "PAGO").length;
   const pendingCount = filtered.filter((o) => o.status === "PENDENTE").length;
+  const deliveredCount = filtered.filter((o) => o.status === "ENVIADO").length;
+  const activeAdvCount = [filters.clienteId, filters.minPrice, filters.maxPrice].filter(Boolean).length;
 
   return (
     <div className="ent-orders">
-      {/* KPI STRIP */}
+      {/* KPI STRIP — Exact Figma color hierarchy */}
       <div className="ent-kpi-grid-4">
         <div className="ent-kpi is-hero">
           <span className="ent-kpi-label">Valor em pedidos</span>
           <div className="ent-kpi-val">{money(totalAmount)}</div>
           <div className="ent-kpi-sub">
-            <span className="is-blue">{filtered.length} no filtro atual</span>
+            <span className="is-blue">
+              {filtered.length} {filtered.length === 1 ? "pedido no período" : "pedidos no período"}
+            </span>
           </div>
         </div>
         <div className="ent-kpi">
-          <span className="ent-kpi-label">Pedidos filtrados</span>
-          <div className="ent-kpi-val">{filtered.length}</div>
-          <div className="ent-kpi-sub">Total retornado pela API</div>
-        </div>
-        <div className="ent-kpi">
-          <span className="ent-kpi-label">Hoje nos resultados</span>
-          <div className="ent-kpi-val">{todayCount}</div>
-          <div className="ent-kpi-sub is-green">Registrados hoje</div>
+          <span className="ent-kpi-label">Pagos</span>
+          <div className="ent-kpi-val is-blue">{paidCount}</div>
+          <div className="ent-kpi-sub is-blue">Prontos para envio</div>
         </div>
         <div className="ent-kpi">
           <span className="ent-kpi-label">Pendentes</span>
-          <div className="ent-kpi-val">{pendingCount}</div>
-          <div className="ent-kpi-sub">Aguardando confirmação</div>
+          <div className="ent-kpi-val is-amber">{pendingCount}</div>
+          <div className="ent-kpi-sub is-amber">Aguardando pagamento</div>
+        </div>
+        <div className="ent-kpi">
+          <span className="ent-kpi-label">Entregues</span>
+          <div className="ent-kpi-val is-ok">{deliveredCount}</div>
+          <div className="ent-kpi-sub is-green">Concluídos no período</div>
         </div>
       </div>
 
-      {/* FILTER BAR (#4 origin-anchored Status Popover) */}
+      {/* FILTER BAR — Sleek Figma pill chips + compact advanced filter popover */}
       <div className="ent-filter-bar">
         <input
           className="ent-filter-input is-search"
-          aria-label="Buscar por nome ou pedido"
-          placeholder="Buscar por cliente ou #pedido…"
+          aria-label="Filtrar por # ou cliente"
+          placeholder="Filtrar por # ou cliente…"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -116,70 +156,89 @@ export default function OrdersPage() {
           }}
         />
 
-        <div className="ent-filter-popover-anchor" ref={statusAnchorRef}>
+        <div className="ent-chip-group" role="tablist" aria-label="Filtrar por status">
+          {STATUS_CHIPS.map((chip) => {
+            const active = (filters.status || "") === chip.value;
+            return (
+              <button
+                key={chip.value || "all"}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`ent-chip ${active ? "is-active" : ""}`}
+                onClick={() => filter("status", chip.value)}
+              >
+                {chip.value === "" ? `${chip.label} (${orders.length})` : chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="ent-filter-popover-anchor" ref={advAnchorRef}>
           <button
             type="button"
             className="ent-btn-secondary"
-            aria-expanded={statusOpen}
-            onClick={() => setStatusOpen((v) => !v)}
+            style={{ height: 34, fontSize: 12.5 }}
+            aria-expanded={advOpen}
+            onClick={() => setAdvOpen((v) => !v)}
           >
-            <span>Status:</span>
-            <strong>{currentStatusLabel}</strong>
+            <span>Filtros{activeAdvCount > 0 ? ` (${activeAdvCount})` : ""}</span>
             <span aria-hidden="true">▾</span>
           </button>
-          <div className={`ent-filter-popover ${statusOpen ? "is-open" : ""}`} role="listbox">
-            {STATUS_OPTIONS.map((opt) => {
-              const selected = (filters.status || "") === opt.value;
-              return (
-                <button
-                  key={opt.value || "all"}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  className={`ent-filter-opt ${selected ? "is-selected" : ""}`}
-                  onClick={() => {
-                    filter("status", opt.value);
-                    setStatusOpen(false);
-                  }}
-                >
-                  <span>{opt.label}</span>
-                  {selected && <span>✓</span>}
-                </button>
-              );
-            })}
+          <div className={`ent-filter-popover is-right ${advOpen ? "is-open" : ""}`}>
+            <div className="ent-form-field">
+              <label htmlFor="ord-filter-client">ID do cliente</label>
+              <input
+                id="ord-filter-client"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Ex: 1"
+                value={filters.clienteId || ""}
+                onChange={(e) => filter("clienteId", e.target.value)}
+              />
+            </div>
+            <div className="ent-form-grid-2">
+              <div className="ent-form-field">
+                <label htmlFor="ord-filter-min">Mín (R$)</label>
+                <input
+                  id="ord-filter-min"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0"
+                  value={filters.minPrice || ""}
+                  onChange={(e) => filter("minPrice", e.target.value)}
+                />
+              </div>
+              <div className="ent-form-field">
+                <label htmlFor="ord-filter-max">Máx (R$)</label>
+                <input
+                  id="ord-filter-max"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="9999"
+                  value={filters.maxPrice || ""}
+                  onChange={(e) => filter("maxPrice", e.target.value)}
+                />
+              </div>
+            </div>
+            {activeAdvCount > 0 && (
+              <button
+                type="button"
+                className="ent-btn-secondary"
+                style={{ width: "100%", justifyContent: "center", height: 32 }}
+                onClick={() => {
+                  setFilters((f) => ({ status: f.status }));
+                  setAdvOpen(false);
+                }}
+              >
+                Limpar filtros avançados
+              </button>
+            )}
           </div>
         </div>
-
-        <input
-          className="ent-filter-input is-num"
-          type="number"
-          min="1"
-          step="1"
-          aria-label="ID do cliente"
-          placeholder="ID cliente"
-          value={filters.clienteId || ""}
-          onChange={(e) => filter("clienteId", e.target.value)}
-        />
-        <input
-          className="ent-filter-input is-num"
-          type="number"
-          min="0"
-          step="0.01"
-          aria-label="Valor mínimo"
-          placeholder="Mín (R$)"
-          value={filters.minPrice || ""}
-          onChange={(e) => filter("minPrice", e.target.value)}
-        />
-        <input
-          className="ent-filter-input is-num"
-          type="number"
-          min="0"
-          step="0.01"
-          aria-label="Valor máximo"
-          placeholder="Máx (R$)"
-          value={filters.maxPrice || ""}
-          onChange={(e) => filter("maxPrice", e.target.value)}
-        />
       </div>
 
       {/* ORDERS TABLE CARD */}
@@ -191,6 +250,7 @@ export default function OrdersPage() {
               Mostrando {pageSlice.length} de {filtered.length} pedidos registrados
             </p>
           </div>
+          <span className="ent-soft-tag is-blue">Atualizado agora</span>
         </div>
 
         {error && <RetryMessage message={error} onRetry={() => reload()} />}
@@ -207,52 +267,61 @@ export default function OrdersPage() {
                     <th>Pedido</th>
                     <th>Cliente</th>
                     <th>Data</th>
-                    <th>Total</th>
+                    <th>Itens</th>
+                    <th>Valor</th>
                     <th>Status</th>
                     <th>Pagamento</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pageSlice.map((o) => (
-                    <tr key={o.id}>
-                      <td>
-                        <Link
-                          className="ent-order-link"
-                          state={{ backgroundLocation: location }}
-                          to={`/pedidos/${o.id}`}
-                        >
-                          #{o.id}
-                        </Link>
-                      </td>
-                      <td style={{ fontWeight: 500 }}>
-                        {o.clienteNome || `Cliente #${o.clienteId}`}
-                      </td>
-                      <td style={{ color: "var(--ent-ink-muted)" }}>
-                        {dateTime(o.dataPedido)}
-                      </td>
-                      <td className="ent-money">{money(o.valorTotal)}</td>
-                      <td>
-                        <StatusBadge status={o.status} />
-                      </td>
-                      <td>
-                        <span className="ent-pay-tag">{o.paymentMethod}</span>
-                      </td>
-                      <td>
-                        <div className="ent-row-actions">
+                  {pageSlice.map((o) => {
+                    const qty = o.items.reduce((s, i) => s + i.quantidade, 0);
+                    return (
+                      <tr key={o.id}>
+                        <td>
                           <Link
-                            className="ent-btn-secondary"
-                            style={{ height: 32, padding: "0 12px", fontSize: 12.5, textDecoration: "none" }}
+                            className="ent-order-link"
                             state={{ backgroundLocation: location }}
                             to={`/pedidos/${o.id}`}
                           >
-                            Detalhes
+                            #{o.id}
                           </Link>
-                          <InvoiceButton pedido={o} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td style={{ fontWeight: 500 }}>
+                          {o.clienteNome || `Cliente #${o.clienteId}`}
+                        </td>
+                        <td style={{ color: "var(--ent-ink-muted)" }}>
+                          {shortDateTime(o.dataPedido)}
+                        </td>
+                        <td className="ent-money" style={{ color: "var(--ent-ink-muted)" }}>
+                          {qty} un
+                        </td>
+                        <td className="ent-money">{money(o.valorTotal)}</td>
+                        <td>
+                          <StatusBadge status={o.status} />
+                        </td>
+                        <td>
+                          <span className="ent-pay-tag">
+                            {paymentLabel(o.paymentMethod)}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="ent-row-actions">
+                            <Link
+                              className="ent-btn-secondary"
+                              style={{ height: 30, padding: "0 11px", fontSize: 12, textDecoration: "none" }}
+                              state={{ backgroundLocation: location }}
+                              to={`/pedidos/${o.id}`}
+                            >
+                              Detalhes
+                            </Link>
+                            <InvoiceButton pedido={o} />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

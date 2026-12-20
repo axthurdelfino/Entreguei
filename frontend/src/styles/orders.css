@@ -18,9 +18,116 @@
   min-height: 132px;
 }
 
-.ent-kpi-grid-4 .ent-kpi-val {
-  font-size: clamp(22px, 1.9vw, 30px);
+.ent-kpi-grid-4 .ent-kpi-val,
+.ent-kpi-grid-4 .ent-kpi.is-hero .ent-kpi-val {
+  font-size: clamp(24px, 2.2vw, 34px);
+  font-weight: 500;
   white-space: nowrap;
+}
+
+/* Quick Pill Chips (Figma Pedidos, Clientes, Produtos, Estoque) */
+.ent-chip-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ent-chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ent-bg, #f1f3f8);
+  color: var(--ent-ink-muted, #5a6684);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms var(--ent-ease-out), background-color 140ms var(--ent-ease-out), color 140ms var(--ent-ease-out);
+}
+
+.ent-chip:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ent-chip:not(.is-active):hover {
+    background: #e4e8f1;
+    color: var(--ent-ink, #0a1430);
+  }
+}
+
+.ent-chip.is-active {
+  background: var(--ent-navy-950, #0a1430);
+  color: #ffffff;
+}
+
+/* Customer Circular Avatars (Figma 04 — Clientes) */
+.ent-client-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ent-client-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+/* Clean soft tag without dot (Figma Produtos & Estoque) */
+.ent-soft-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ent-soft-tag.is-green {
+  background: var(--ent-green-bg, #dff4ea);
+  color: var(--ent-green, #15885a);
+}
+
+.ent-soft-tag.is-red {
+  background: var(--ent-red-bg, #fce6e6);
+  color: var(--ent-red, #cf3e3e);
+}
+
+.ent-soft-tag.is-amber {
+  background: var(--ent-amber-bg, #fcf0d8);
+  color: var(--ent-amber, #b4760a);
+}
+
+.ent-soft-tag.is-blue {
+  background: var(--ent-blue-soft, #e7eeff);
+  color: var(--ent-blue-500, #3b6ef5);
+}
+
+.ent-soft-tag.is-neutral {
+  background: var(--ent-bg, #f1f3f8);
+  color: var(--ent-ink-muted, #5a6684);
+}
+
+.ent-filter-popover.is-right {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+  width: 260px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* Filter Bar */
@@ -168,23 +275,23 @@
 }
 
 .ent-status-pill.status-enviado {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--ent-green-bg, #dff4ea);
+  color: var(--ent-green, #15885a);
 }
 
 .ent-status-pill.status-pago {
-  background: #e7eeff;
-  color: #3b6ef5;
+  background: var(--ent-blue-soft, #e7eeff);
+  color: var(--ent-blue-500, #3b6ef5);
 }
 
 .ent-status-pill.status-pendente {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--ent-amber-bg, #fcf0d8);
+  color: var(--ent-amber, #b4760a);
 }
 
 .ent-status-pill.status-cancelado {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--ent-red-bg, #fce6e6);
+  color: var(--ent-red, #cf3e3e);
 }
 
 .ent-row-actions {

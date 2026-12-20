@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { productService } from "../services/productService";
 import {
@@ -8,23 +8,17 @@ import {
 } from "../services/stockMovementService";
 import { useResource } from "../hooks/useResource";
 import Pagination from "../components/Pagination";
-import { dateTime } from "../utils/format";
+import { shortDateTime } from "../utils/format";
 import RetryMessage from "../components/RetryMessage";
 import "../styles/dashboard.css";
 import "../styles/orders.css";
-
-const TYPE_OPTIONS = [
-  { value: "", label: "Todos os tipos" },
-  { value: "ENTRADA", label: "Entradas" },
-  { value: "SAIDA", label: "Saídas" },
-];
 
 export default function StockMovementsPage() {
   const location = useLocation();
   const [filters, setFilters] = useState<StockMovementFilters>({});
   const [page, setPage] = useState(1);
-  const [typeOpen, setTypeOpen] = useState(false);
-  const typeAnchorRef = useRef<HTMLDivElement>(null);
+  const [advOpen, setAdvOpen] = useState(false);
+  const advAnchorRef = useRef<HTMLDivElement>(null);
 
   const movementsLoader = useCallback(
     () => stockMovementService.findAll(filters),
@@ -38,14 +32,14 @@ export default function StockMovementsPage() {
   );
 
   useEffect(() => {
-    if (!typeOpen) return;
+    if (!advOpen) return;
     function onOutside(e: MouseEvent) {
-      if (typeAnchorRef.current && !typeAnchorRef.current.contains(e.target as Node)) {
-        setTypeOpen(false);
+      if (advAnchorRef.current && !advAnchorRef.current.contains(e.target as Node)) {
+        setAdvOpen(false);
       }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setTypeOpen(false);
+      if (e.key === "Escape") setAdvOpen(false);
     }
     document.addEventListener("mousedown", onOutside);
     document.addEventListener("keydown", onKey);
@@ -53,7 +47,13 @@ export default function StockMovementsPage() {
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
     };
-  }, [typeOpen]);
+  }, [advOpen]);
+
+  const stockByProduct = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const p of products.data) map.set(p.id, p.estoque);
+    return map;
+  }, [products.data]);
 
   const safePage = Math.min(
     page,
@@ -64,19 +64,16 @@ export default function StockMovementsPage() {
   const entries = movements.data.filter((m) => m.tipo === "ENTRADA").length;
   const exits = movements.data.filter((m) => m.tipo === "SAIDA").length;
   const criticalCount = products.data.filter((p) => p.estoque <= 5).length;
+  const advCount = [filters.produtoId, filters.inicio, filters.fim].filter(Boolean).length;
 
   function updateFilter(field: keyof StockMovementFilters, value: string) {
     setPage(1);
     setFilters((current) => ({ ...current, [field]: value }));
   }
 
-  const currentTypeLabel =
-    TYPE_OPTIONS.find((opt) => opt.value === (filters.tipo || ""))?.label ||
-    "Todos os tipos";
-
   return (
     <div className="ent-orders">
-      {/* KPI STRIP (4 cards matching Figma 06 — Estoque) */}
+      {/* KPI STRIP — Exact Figma colors (SAÍDAS in Navy, CRÍTICOS in Red) */}
       <div className="ent-kpi-grid-4">
         <div className="ent-kpi is-hero">
           <span className="ent-kpi-label">Movimentações</span>
@@ -88,12 +85,12 @@ export default function StockMovementsPage() {
         <div className="ent-kpi">
           <span className="ent-kpi-label">Entradas</span>
           <div className="ent-kpi-val is-ok">+{entries}</div>
-          <div className="ent-kpi-sub is-green">Reposições e estornos</div>
+          <div className="ent-kpi-sub is-green">Reposições confirmadas</div>
         </div>
         <div className="ent-kpi">
           <span className="ent-kpi-label">Saídas</span>
-          <div className="ent-kpi-val is-danger">-{exits}</div>
-          <div className="ent-kpi-sub is-red">Baixas automáticas de pedidos</div>
+          <div className="ent-kpi-val">-{exits}</div>
+          <div className="ent-kpi-sub">Baixas automáticas de pedidos</div>
         </div>
         <div className="ent-kpi">
           <span className="ent-kpi-label">Críticos</span>
@@ -101,98 +98,104 @@ export default function StockMovementsPage() {
             {criticalCount === 1 ? "1 item" : `${criticalCount} itens`}
           </div>
           <div className={`ent-kpi-sub ${criticalCount > 0 ? "is-red" : "is-green"}`}>
-            {criticalCount > 0 ? "Abaixo do mínimo (≤ 5 un)" : "Tudo abastecido"}
+            {criticalCount > 0 ? "Abaixo do mínimo configurado" : "Tudo abastecido"}
           </div>
         </div>
       </div>
 
-      {/* FILTER BAR */}
-      <div className="ent-filter-bar">
-        <select
-          className="ent-filter-select"
-          aria-label="Filtrar por produto"
-          value={filters.produtoId || ""}
-          onChange={(e) => updateFilter("produtoId", e.target.value)}
-        >
-          <option value="">Todos os produtos</option>
-          {products.data.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.nome}
-            </option>
-          ))}
-        </select>
-
-        <div className="ent-filter-popover-anchor" ref={typeAnchorRef}>
-          <button
-            type="button"
-            className="ent-btn-secondary"
-            aria-expanded={typeOpen}
-            onClick={() => setTypeOpen((v) => !v)}
-          >
-            <span>Tipo:</span>
-            <strong>{currentTypeLabel}</strong>
-            <span aria-hidden="true">▾</span>
-          </button>
-          <div className={`ent-filter-popover ${typeOpen ? "is-open" : ""}`} role="listbox">
-            {TYPE_OPTIONS.map((opt) => {
-              const selected = (filters.tipo || "") === opt.value;
-              return (
-                <button
-                  key={opt.value || "all"}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  className={`ent-filter-opt ${selected ? "is-selected" : ""}`}
-                  onClick={() => {
-                    updateFilter("tipo", opt.value);
-                    setTypeOpen(false);
-                  }}
-                >
-                  <span>{opt.label}</span>
-                  {selected && <span>✓</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <input
-          className="ent-filter-input"
-          type="date"
-          aria-label="Data inicial"
-          value={filters.inicio || ""}
-          onChange={(e) => updateFilter("inicio", e.target.value)}
-        />
-        <input
-          className="ent-filter-input"
-          type="date"
-          aria-label="Data final"
-          value={filters.fim || ""}
-          onChange={(e) => updateFilter("fim", e.target.value)}
-        />
-
-        {Object.values(filters).some(Boolean) && (
-          <button
-            type="button"
-            className="ent-btn-secondary"
-            onClick={() => {
-              setFilters({});
-              setPage(1);
-            }}
-          >
-            Limpar filtros
-          </button>
-        )}
-      </div>
-
-      {/* MOVEMENTS TABLE */}
+      {/* MOVEMENTS CARD — Figma header pills (Todas | Entradas | Saídas) + compact filter popover */}
       <section className="ent-card">
-        <div className="ent-card-head" style={{ marginBottom: 14 }}>
+        <div className="ent-card-head" style={{ marginBottom: 16, alignItems: "center" }}>
           <div>
             <h2 className="ent-card-title">Movimentações recentes</h2>
             <p className="ent-card-sub">
               Entradas manuais e saídas automáticas por pedido
             </p>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div className="ent-chip-group" role="tablist" aria-label="Filtrar movimentações">
+              {[
+                { value: "", label: `Todas (${movements.data.length})` },
+                { value: "ENTRADA", label: "Entradas" },
+                { value: "SAIDA", label: "Saídas" },
+              ].map((chip) => {
+                const active = (filters.tipo || "") === chip.value;
+                return (
+                  <button
+                    key={chip.value || "all"}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`ent-chip ${active ? "is-active" : ""}`}
+                    onClick={() => updateFilter("tipo", chip.value)}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ent-filter-popover-anchor" ref={advAnchorRef}>
+              <button
+                type="button"
+                className="ent-btn-secondary"
+                style={{ height: 32, fontSize: 12.5 }}
+                aria-expanded={advOpen}
+                onClick={() => setAdvOpen((v) => !v)}
+              >
+                <span>Filtros{advCount > 0 ? ` (${advCount})` : ""}</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+              <div className={`ent-filter-popover is-right ${advOpen ? "is-open" : ""}`}>
+                <div className="ent-form-field">
+                  <label htmlFor="stk-prod">Produto</label>
+                  <select
+                    id="stk-prod"
+                    value={filters.produtoId || ""}
+                    onChange={(e) => updateFilter("produtoId", e.target.value)}
+                  >
+                    <option value="">Todos os produtos</option>
+                    {products.data.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="ent-form-field">
+                  <label htmlFor="stk-from">De</label>
+                  <input
+                    id="stk-from"
+                    type="date"
+                    value={filters.inicio || ""}
+                    onChange={(e) => updateFilter("inicio", e.target.value)}
+                  />
+                </div>
+                <div className="ent-form-field">
+                  <label htmlFor="stk-to">Até</label>
+                  <input
+                    id="stk-to"
+                    type="date"
+                    value={filters.fim || ""}
+                    onChange={(e) => updateFilter("fim", e.target.value)}
+                  />
+                </div>
+                {advCount > 0 && (
+                  <button
+                    type="button"
+                    className="ent-btn-secondary"
+                    style={{ width: "100%", justifyContent: "center", height: 32 }}
+                    onClick={() => {
+                      setFilters((f) => ({ tipo: f.tipo }));
+                      setAdvOpen(false);
+                    }}
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -220,51 +223,62 @@ export default function StockMovementsPage() {
                     <th>Tipo</th>
                     <th>Quantidade</th>
                     <th>Data</th>
-                    <th>Observação</th>
-                    <th>Pedido</th>
+                    <th>Origem</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pageSlice.map((m) => (
-                    <tr key={m.id}>
-                      <td style={{ fontWeight: 500 }}>{m.produtoNome}</td>
-                      <td>
-                        <span
-                          className={`ent-status-pill ${
-                            m.tipo === "ENTRADA" ? "status-enviado" : "status-cancelado"
-                          }`}
-                        >
-                          {m.tipo === "ENTRADA" ? "Entrada" : "Saída"}
-                        </span>
-                      </td>
-                      <td
-                        className="ent-money"
-                        style={{
-                          fontWeight: 600,
-                          color: m.tipo === "ENTRADA" ? "#15803d" : "#dc2626",
-                        }}
-                      >
-                        {m.tipo === "ENTRADA" ? `+${m.quantidade}` : `-${m.quantidade}`} un
-                      </td>
-                      <td style={{ color: "var(--ent-ink-muted)" }}>
-                        {dateTime(m.dataMovimentacao)}
-                      </td>
-                      <td>{m.descricao || "—"}</td>
-                      <td>
-                        {m.pedidoId ? (
-                          <Link
-                            className="ent-order-link"
-                            to={`/pedidos/${m.pedidoId}`}
-                            state={{ backgroundLocation: location }}
+                  {pageSlice.map((m) => {
+                    const currentStock = stockByProduct.get(m.produtoId);
+                    return (
+                      <tr key={m.id}>
+                        <td>
+                          <div style={{ fontWeight: 500 }}>{m.produtoNome}</div>
+                          {currentStock !== undefined && (
+                            <div style={{ fontSize: 12, color: "var(--ent-ink-subtle)" }}>
+                              Saldo atual: {currentStock} un
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`ent-soft-tag ${
+                              m.tipo === "ENTRADA" ? "is-green" : "is-red"
+                            }`}
                           >
-                            #{m.pedidoId}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            {m.tipo === "ENTRADA" ? "Entrada" : "Saída"}
+                          </span>
+                        </td>
+                        <td
+                          className="ent-money"
+                          style={{
+                            fontWeight: 500,
+                            color:
+                              m.tipo === "ENTRADA"
+                                ? "var(--ent-green)"
+                                : "var(--ent-red)",
+                          }}
+                        >
+                          {m.tipo === "ENTRADA" ? `+${m.quantidade}` : `-${m.quantidade}`} un
+                        </td>
+                        <td style={{ color: "var(--ent-ink-muted)" }}>
+                          {shortDateTime(m.dataMovimentacao)}
+                        </td>
+                        <td>
+                          {m.pedidoId ? (
+                            <Link
+                              className="ent-order-link"
+                              to={`/pedidos/${m.pedidoId}`}
+                              state={{ backgroundLocation: location }}
+                            >
+                              {m.descricao || `Saída via pedido #${m.pedidoId}`}
+                            </Link>
+                          ) : (
+                            m.descricao || "—"
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

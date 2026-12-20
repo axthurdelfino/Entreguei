@@ -1,3 +1,5 @@
+import type { PaymentMethod } from "../types";
+
 export const money = (value: number) =>
   Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -11,6 +13,24 @@ function parseBrazilDate(value: string | Date) {
 
 export const dateTime = (value: string) =>
   parseBrazilDate(value).toLocaleString("pt-BR", { timeZone: brazilTimeZone });
+
+export const shortDateTime = (value: string) => {
+  const d = parseBrazilDate(value);
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: brazilTimeZone,
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "";
+  const month = get("month").replace(".", "").toLowerCase();
+  return `${get("day")} ${month}, ${get("hour")}:${get("minute")}`;
+};
+
+export const paymentLabel = (method: PaymentMethod) =>
+  method === "CARTAO" ? "Cartão" : method === "DINHEIRO" ? "Dinheiro" : "PIX";
 
 export const today = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {

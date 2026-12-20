@@ -11,6 +11,12 @@
   --ent-ink-muted: #5a6684;
   --ent-ink-subtle: #8e98b3;
   --ent-line: #e4e8f1;
+  --ent-green: #15885a;
+  --ent-green-bg: #dff4ea;
+  --ent-red: #cf3e3e;
+  --ent-red-bg: #fce6e6;
+  --ent-amber: #b4760a;
+  --ent-amber-bg: #fcf0d8;
   --ent-font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --ent-font-sans: "Geist", system-ui, -apple-system, sans-serif;
   --ent-font-mono: "Geist Mono", ui-monospace, monospace;
@@ -112,6 +118,10 @@
   background: #ffffff;
   color: var(--ent-navy-950);
   font-weight: 600;
+}
+
+.ent-nav-link.is-active svg {
+  color: var(--ent-blue-500);
 }
 
 .ent-sidebar-spacer {
@@ -231,7 +241,7 @@
 .ent-page-title {
   margin: 0;
   font-family: var(--ent-font-display);
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.12;

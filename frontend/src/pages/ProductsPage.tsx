@@ -1,27 +1,59 @@
+import { useState } from "react";
 import CrudPage from "../components/CrudPage";
 import { productService, type ProductInput } from "../services/productService";
 import { money } from "../utils/format";
 
 const empty: ProductInput = { nome: "", descricao: "", preco: 0, estoque: 0 };
 
-function stockBadge(qty: number) {
+type StockFilter = "todos" | "ok" | "baixo";
+
+function stockTag(qty: number) {
   if (qty <= 2) {
-    return <span className="ent-status-pill status-cancelado">Repor agora</span>;
+    return <span className="ent-soft-tag is-red">Repor agora</span>;
   }
   if (qty <= 5) {
-    return <span className="ent-status-pill status-pendente">Estoque baixo</span>;
+    return <span className="ent-soft-tag is-amber">Estoque baixo</span>;
   }
-  return <span className="ent-status-pill status-enviado">Em estoque</span>;
+  return <span className="ent-soft-tag is-green">Em estoque</span>;
 }
 
 export default function ProductsPage() {
+  const [stockFilter, setStockFilter] = useState<StockFilter>("todos");
+
   return (
     <CrudPage
       title="Catálogo de produtos"
-      subtitle="Preços unitários, saldo disponível e status de reposição"
+      subtitle="Preços unitários, saldo disponível e reposição"
       ctaLabel="+ Novo produto"
       empty={empty}
       service={productService}
+      filterRows={(rows) => {
+        if (stockFilter === "ok") return rows.filter((p) => p.estoque > 5);
+        if (stockFilter === "baixo") return rows.filter((p) => p.estoque <= 5);
+        return rows;
+      }}
+      headerControls={(allRows) => (
+        <div className="ent-chip-group" role="tablist" aria-label="Filtrar produtos">
+          {(
+            [
+              ["todos", `Todos (${allRows.length})`],
+              ["ok", "Em estoque"],
+              ["baixo", "Estoque baixo"],
+            ] as Array<[StockFilter, string]>
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={stockFilter === key}
+              className={`ent-chip ${stockFilter === key ? "is-active" : ""}`}
+              onClick={() => setStockFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       renderSummary={(rows) => {
         const inventoryValue = rows.reduce((sum, p) => sum + p.preco * p.estoque, 0);
         const lowCount = rows.filter((p) => p.estoque <= 5).length;
@@ -31,13 +63,15 @@ export default function ProductsPage() {
               <span className="ent-kpi-label">Valor em estoque</span>
               <div className="ent-kpi-val">{money(inventoryValue)}</div>
               <div className="ent-kpi-sub">
-                <span className="is-blue">{rows.length} produtos cadastrados</span>
+                <span className="is-blue">
+                  {rows.length} {rows.length === 1 ? "produto cadastrado" : "produtos cadastrados"}
+                </span>
               </div>
             </div>
             <div className="ent-kpi">
               <span className="ent-kpi-label">Produtos ativos</span>
               <div className="ent-kpi-val">{rows.length}</div>
-              <div className="ent-kpi-sub">Disponíveis no catálogo</div>
+              <div className="ent-kpi-sub">Disponíveis na vitrine</div>
             </div>
             <div className="ent-kpi">
               <span className="ent-kpi-label">Estoque baixo</span>
@@ -45,7 +79,7 @@ export default function ProductsPage() {
                 {lowCount === 1 ? "1 produto" : `${lowCount} produtos`}
               </div>
               <div className={`ent-kpi-sub ${lowCount > 0 ? "is-red" : "is-green"}`}>
-                {lowCount > 0 ? "Abaixo do mínimo (≤ 5 un)" : "Tudo abastecido"}
+                {lowCount > 0 ? "Abaixo do mínimo configurado" : "Tudo abastecido"}
               </div>
             </div>
           </div>
@@ -78,7 +112,9 @@ export default function ProductsPage() {
           render: (p) => (
             <div>
               <div style={{ fontWeight: 500 }}>{p.nome}</div>
-              <div style={{ fontSize: 12, color: "var(--ent-ink-subtle)" }}>{p.descricao}</div>
+              <div style={{ fontSize: 12, color: "var(--ent-ink-subtle)" }}>
+                {p.descricao}
+              </div>
             </div>
           ),
         },
@@ -89,15 +125,20 @@ export default function ProductsPage() {
           render: (p) => (
             <span
               style={{
-                color: p.estoque <= 2 ? "#dc2626" : p.estoque <= 5 ? "#b45309" : "#15803d",
-                fontWeight: 600,
+                color:
+                  p.estoque <= 2
+                    ? "var(--ent-red)"
+                    : p.estoque <= 5
+                      ? "var(--ent-amber)"
+                      : "var(--ent-green)",
+                fontWeight: 500,
               }}
             >
               {p.estoque} un
             </span>
           ),
         },
-        { label: "Status", render: (p) => stockBadge(p.estoque) },
+        { label: "Status", render: (p) => stockTag(p.estoque) },
       ]}
       toInput={(p) => ({
         nome: p.nome,

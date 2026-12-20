@@ -32,18 +32,16 @@ export function useCrud<T extends { id: number }, I>(service: {
     }
   }
   async function remove(id: number) {
-    if (
-      !window.confirm("Excluir este registro? Esta ação não pode ser desfeita.")
-    )
-      return;
     setBusy(true);
     setFailure("");
     try {
       await service.remove(id);
       toast.success("Registro excluído.");
       await resource.reload(true);
+      return true;
     } catch (e) {
       setFailure(errorMessage(e));
+      return false;
     } finally {
       setBusy(false);
     }

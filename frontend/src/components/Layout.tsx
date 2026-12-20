@@ -79,22 +79,25 @@ function getRouteMeta(pathname: string) {
 
   if (pathname.startsWith("/pedidos")) {
     return {
-      kicker: "OPERAÇÃO DIÁRIA",
+      kicker: "OPERAÇÃO • GESTÃO DE VENDAS",
       title: "Pedidos",
+      secondaryCta: { label: "Exportar", event: "entreguei:export-orders" },
       cta: { label: "+ Novo pedido", variant: "primary" as const, action: "order" as const },
     };
   }
   if (pathname.startsWith("/clientes")) {
     return {
-      kicker: "RELACIONAMENTO",
+      kicker: "RELACIONAMENTO • CRM DA LOJA",
       title: "Clientes",
+      secondaryCta: null,
       cta: { label: "+ Novo cliente", variant: "primary" as const, action: "crud-new" as const },
     };
   }
   if (pathname.startsWith("/produtos")) {
     return {
-      kicker: "CATÁLOGO DA LOJA",
+      kicker: "CATÁLOGO DA LOJA • PREÇOS E VITRINE",
       title: "Produtos",
+      secondaryCta: null,
       cta: { label: "+ Novo produto", variant: "primary" as const, action: "crud-new" as const },
     };
   }
@@ -102,6 +105,7 @@ function getRouteMeta(pathname: string) {
     return {
       kicker: "CONTROLE DE INVENTÁRIO",
       title: "Estoque",
+      secondaryCta: null,
       cta: null,
     };
   }
@@ -109,12 +113,14 @@ function getRouteMeta(pathname: string) {
     return {
       kicker: "INTELIGÊNCIA FINANCEIRA",
       title: "Relatórios",
+      secondaryCta: null,
       cta: { label: "Exportar PDF", variant: "navy" as const, action: "export-pdf" as const },
     };
   }
   return {
     kicker: `VISÃO GERAL • HOJE, ${today}`,
     title: "Tudo sob controle.",
+    secondaryCta: null,
     cta: { label: "+ Novo pedido", variant: "primary" as const, action: "order" as const },
   };
 }
@@ -325,7 +331,7 @@ export default function Layout() {
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <span>Buscar tela ou ação…</span>
+              <span>Buscar pedido, cliente…</span>
               <span className="ent-kbd">⌘K</span>
             </button>
 
@@ -368,6 +374,24 @@ export default function Layout() {
                 </div>
               </div>
             </div>
+
+            {meta.secondaryCta && (
+              <button
+                type="button"
+                className="ent-btn-secondary"
+                style={{ height: 40, padding: "0 16px" }}
+                onClick={() =>
+                  window.dispatchEvent(new Event(meta.secondaryCta!.event))
+                }
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>{meta.secondaryCta.label}</span>
+              </button>
+            )}
 
             {meta.cta && (
               <button

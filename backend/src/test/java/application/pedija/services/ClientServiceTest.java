@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import application.pedija.dto.RequestClient;
 import application.pedija.dto.ResponseClient;
 import application.pedija.entities.Client;
+import application.pedija.exceptions.BusinessException;
 import application.pedija.exceptions.ResourceNotFoundException;
 import application.pedija.mappers.ClientMapper;
 import application.pedija.repositories.ClientRepository;
@@ -88,5 +89,46 @@ class ClientServiceTest {
     when(clientRepository.findById(99L)).thenReturn(Optional.empty());
 
     assertThrows(ResourceNotFoundException.class, () -> clientService.findById(99L));
+  }
+
+  @Test
+  void shouldNormalizeCpfAndEmailOnInsert() {
+    RequestClient dto = new RequestClient();
+    dto.setCpf("123.456.789-01");
+    dto.setEmail("  Ana.Silva@Email.COM  ");
+    Client client = new Client();
+    ResponseClient response = new ResponseClient();
+
+    when(clientRepository.findByCpf("12345678901")).thenReturn(Optional.empty());
+    when(clientRepository.findByEmail("ana.silva@email.com")).thenReturn(Optional.empty());
+    when(clientMapper.toEntity(dto)).thenReturn(client);
+    when(clientRepository.save(client)).thenReturn(client);
+    when(clientMapper.toResponse(client)).thenReturn(response);
+
+    assertEquals(response, clientService.insert(dto));
+    assertEquals("12345678901", client.getCpf());
+    assertEquals("ana.silva@email.com", client.getEmail());
+  }
+
+  @Test
+  void shouldRejectDuplicateCpfWithDifferentMask() {
+    RequestClient dto = new RequestClient();
+    dto.setCpf("111.111.111-11");
+    Client existing = new Client();
+    existing.setId(2L);
+    when(clientRepository.findByCpf("11111111111")).thenReturn(Optional.of(existing));
+
+    assertThrows(BusinessException.class, () -> clientService.insert(dto));
+  }
+
+  @Test
+  void shouldRejectDuplicateEmailIgnoringCase() {
+    RequestClient dto = new RequestClient();
+    dto.setEmail("ANA@TESTE.COM");
+    Client existing = new Client();
+    existing.setId(2L);
+    when(clientRepository.findByEmail("ana@teste.com")).thenReturn(Optional.of(existing));
+
+    assertThrows(BusinessException.class, () -> clientService.insert(dto));
   }
 }

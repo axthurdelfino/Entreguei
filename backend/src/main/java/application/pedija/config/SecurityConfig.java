@@ -23,7 +23,10 @@ public class SecurityConfig {
   org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(
       @org.springframework.beans.factory.annotation.Value("${security.cors.origins:http://localhost:5173}") String origins) {
     var config = new org.springframework.web.cors.CorsConfiguration();
-    config.setAllowedOrigins(java.util.Arrays.asList(origins.split(",")));
+    config.setAllowedOrigins(java.util.Arrays.stream(origins.split(","))
+        .map(String::trim)
+        .filter(origin -> !origin.isEmpty())
+        .toList());
     config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(java.util.List.of("Content-Type"));
     config.setAllowCredentials(true);

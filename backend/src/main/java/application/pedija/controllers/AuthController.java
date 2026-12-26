@@ -35,6 +35,9 @@ public class AuthController {
   public ResponseEntity<Void> login(@Valid @RequestBody RequestLogin request, HttpServletRequest httpRequest, HttpServletResponse httpResponse){
     Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getLogin(), request.getSenha()));
 
+    httpRequest.getSession(true);
+    httpRequest.changeSessionId();
+
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication(authentication);
     SecurityContextHolder.setContext(context);

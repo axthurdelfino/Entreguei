@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import application.pedija.dto.RequestOrder;
 import application.pedija.dto.RequestOrderItem;
@@ -28,7 +29,6 @@ import application.pedija.mappers.OrderMapper;
 import application.pedija.repositories.ClientRepository;
 import application.pedija.repositories.OrderRepository;
 import application.pedija.repositories.ProductRepository;
-import jakarta.transaction.Transactional;
 
 @Service
 public class OrderService {
@@ -55,7 +55,7 @@ public class OrderService {
     this.stockMovementService = stockMovementService;
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseOrder> search(OrderStatus status, Long clienteId, BigDecimal minPrice, BigDecimal maxPrice) {
     if ((minPrice != null && minPrice.signum() < 0) || (maxPrice != null && maxPrice.signum() < 0)
         || (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0)) {
@@ -64,7 +64,7 @@ public class OrderService {
     return orderRepository.search(status, clienteId, minPrice, maxPrice).stream().map(this::convertToResponse).toList();
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseSalesByProduct> salesByProduct(LocalDateTime inicio, LocalDateTime fim) {
     validatePeriod(inicio, fim);
     return orderRepository.salesByProduct(
@@ -73,7 +73,7 @@ public class OrderService {
         fim != null ? fim : MAX_REPORT_DATE);
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponsePaymentPivot> salesPivotByPayment(LocalDateTime inicio, LocalDateTime fim) {
     validatePeriod(inicio, fim);
     return orderRepository.salesPivotByPayment(
@@ -99,33 +99,33 @@ public class OrderService {
     return orderMapper.toResponse(order, items);
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseOrder> findAll() {
     return orderRepository.findAll().stream().map(this::convertToResponse).toList();
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseOrder> findByStatus(OrderStatus status) {
     return orderRepository.findByStatus(status).stream()
         .map(this::convertToResponse)
         .toList();
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseOrder> findByClientId(Long clientId) {
     return orderRepository.findByClientId(clientId).stream()
         .map(this::convertToResponse)
         .toList();
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public List<ResponseOrder> findByStatusAndClientId(OrderStatus status, Long clientId) {
     return orderRepository.findByStatusAndClientId(status, clientId).stream()
         .map(this::convertToResponse)
         .toList();
   }
 
-  @Transactional
+  @Transactional(readOnly = true)
   public ResponseOrder findById(Long id) {
     Order order = orderRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Order", id));
 

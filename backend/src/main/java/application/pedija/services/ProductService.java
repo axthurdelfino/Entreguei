@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import application.pedija.dto.RequestProduct;
 import application.pedija.dto.ResponseProduct;
@@ -13,13 +14,13 @@ import application.pedija.exceptions.ResourceNotFoundException;
 import application.pedija.mappers.ProductMapper;
 import application.pedija.repositories.ProductRepository;
 
-@org.springframework.transaction.annotation.Transactional
+@Transactional
 @Service
 public class ProductService {
 
-  private ProductRepository productRepository;
-  private ProductMapper productMapper;
-  private StockMovementService stockMovementService;
+  private final ProductRepository productRepository;
+  private final ProductMapper productMapper;
+  private final StockMovementService stockMovementService;
 
   public ProductService(
 
@@ -32,6 +33,7 @@ public class ProductService {
     this.stockMovementService = stockMovementService;
   }
 
+  @Transactional(readOnly = true)
   public List<ResponseProduct> findAll(String nome) {
     List<Product> products = (nome == null || nome.isBlank())
       ? productRepository.findAll()
@@ -42,6 +44,7 @@ public class ProductService {
   }
 
 
+  @Transactional(readOnly = true)
   public ResponseProduct findById(Long id) {
     Optional<Product> result = productRepository.findById(id);
     Product product = result.orElseThrow(() -> new ResourceNotFoundException("Product", id));

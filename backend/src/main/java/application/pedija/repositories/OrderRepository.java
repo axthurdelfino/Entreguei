@@ -5,6 +5,7 @@ import application.pedija.entities.enums.OrderStatus;
 import application.pedija.dto.ResponsePaymentPivot;
 import application.pedija.dto.ResponseSalesByProduct;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
   @Query("select new application.pedija.dto.ResponseSalesByProduct(i.produto.id, i.produto.nome, sum(i.quantidade), "
@@ -32,6 +34,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
       + "group by i.produto.id, i.produto.nome order by i.produto.nome")
   List<ResponsePaymentPivot> salesPivotByPayment(@Param("statuses") List<OrderStatus> statuses,
       @Param("inicio") java.time.LocalDateTime inicio, @Param("fim") java.time.LocalDateTime fim);
+  @Override
+  @EntityGraph(attributePaths = {"client", "items", "items.produto"})
+  Optional<Order> findById(Long id);
+
+  @Override
+  @EntityGraph(attributePaths = {"client", "items", "items.produto"})
+  List<Order> findAll();
+
+  @EntityGraph(attributePaths = {"client", "items", "items.produto"})
   @Query("select o from Order o where (:status is null or o.orderStatus = :status) "
       + "and (:clienteId is null or o.client.id = :clienteId) "
       + "and (:minPrice is null or o.valorTotal >= :minPrice) "

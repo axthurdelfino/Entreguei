@@ -28,6 +28,7 @@ public class ClientService {
     this.clientMapper = clientMapper;
   }
 
+  @Transactional(readOnly = true)
   public List<ResponseClient> findAll(String nome) {
     List<Client> clients = nome == null || nome.isBlank()
         ? clientRepository.findAll()
@@ -36,6 +37,7 @@ public class ClientService {
     return clients.stream().map(clientMapper::toResponse).toList();
   }
 
+  @Transactional(readOnly = true)
   public ResponseClient findById(Long id) {
     Optional<Client> cliente = clientRepository.findById(id);
     Client client = cliente.orElseThrow(() -> new ResourceNotFoundException("Client", id));

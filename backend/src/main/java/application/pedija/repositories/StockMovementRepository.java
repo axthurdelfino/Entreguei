@@ -2,7 +2,9 @@ package application.pedija.repositories;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +13,11 @@ import application.pedija.entities.StockMovement;
 import application.pedija.entities.enums.StockMovementType;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
+  @Override
+  @EntityGraph(attributePaths = {"produto", "pedido"})
+  Optional<StockMovement> findById(Long id);
+
+  @EntityGraph(attributePaths = {"produto", "pedido"})
   @Query("select m from StockMovement m "
       + "where (:produtoId is null or m.produto.id = :produtoId) "
       + "and (:tipo is null or m.tipo = :tipo) "

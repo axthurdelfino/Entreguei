@@ -1,12 +1,5 @@
 package application.pedija.services;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import application.pedija.dto.RequestClient;
 import application.pedija.dto.ResponseClient;
 import application.pedija.entities.Client;
@@ -14,16 +7,21 @@ import application.pedija.exceptions.BusinessException;
 import application.pedija.exceptions.ResourceNotFoundException;
 import application.pedija.mappers.ClientMapper;
 import application.pedija.repositories.ClientRepository;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Transactional
 @Service
 public class ClientService {
 
-
   private final ClientRepository clientRepository;
   private final ClientMapper clientMapper;
 
-  public ClientService(ClientRepository clientRepository, ClientMapper clientMapper) {
+  public ClientService(ClientRepository clientRepository,
+                       ClientMapper clientMapper) {
     this.clientRepository = clientRepository;
     this.clientMapper = clientMapper;
   }
@@ -31,8 +29,8 @@ public class ClientService {
   @Transactional(readOnly = true)
   public List<ResponseClient> findAll(String nome) {
     List<Client> clients = nome == null || nome.isBlank()
-        ? clientRepository.findAll()
-        : clientRepository.findByNomeContaining(nome);
+                               ? clientRepository.findAll()
+                               : clientRepository.findByNomeContaining(nome);
 
     return clients.stream().map(clientMapper::toResponse).toList();
   }
@@ -40,7 +38,8 @@ public class ClientService {
   @Transactional(readOnly = true)
   public ResponseClient findById(Long id) {
     Optional<Client> cliente = clientRepository.findById(id);
-    Client client = cliente.orElseThrow(() -> new ResourceNotFoundException("Client", id));
+    Client client =
+        cliente.orElseThrow(() -> new ResourceNotFoundException("Client", id));
 
     return clientMapper.toResponse(client);
   }
@@ -59,7 +58,8 @@ public class ClientService {
   }
 
   public ResponseClient update(Long id, RequestClient dto) {
-    Client cliente = clientRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Client", id));
+    Client cliente = clientRepository.findById(id).orElseThrow(
+        () -> new ResourceNotFoundException("Client", id));
     String normalizedCpf = normalizeCpf(dto.getCpf());
     String normalizedEmail = normalizeEmail(dto.getEmail());
     validateUniqueFields(id, normalizedCpf, normalizedEmail);
@@ -72,7 +72,8 @@ public class ClientService {
   }
 
   public void delete(Long id) {
-    Client client = clientRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Client", id));
+    Client client = clientRepository.findById(id).orElseThrow(
+        () -> new ResourceNotFoundException("Client", id));
     clientRepository.delete(client);
   }
 

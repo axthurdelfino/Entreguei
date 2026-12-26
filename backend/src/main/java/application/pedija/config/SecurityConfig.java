@@ -16,21 +16,25 @@ import org.springframework.security.web.context.SecurityContextRepository;
 @Configuration
 public class SecurityConfig {
 
-  @org.springframework.beans.factory.annotation.Value("${security.registration.enabled:false}")
+  @org.springframework.beans.factory.annotation.
+  Value("${security.registration.enabled:false}")
   private boolean registrationEnabled;
 
   @Bean
-  org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(
-      @org.springframework.beans.factory.annotation.Value("${security.cors.origins:http://localhost:5173}") String origins) {
+  org.springframework.web.cors.CorsConfigurationSource
+  corsConfigurationSource(@org.springframework.beans.factory.annotation.Value(
+      "${security.cors.origins:http://localhost:5173}") String origins) {
     var config = new org.springframework.web.cors.CorsConfiguration();
     config.setAllowedOrigins(java.util.Arrays.stream(origins.split(","))
-        .map(String::trim)
-        .filter(origin -> !origin.isEmpty())
-        .toList());
-    config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                                 .map(String::trim)
+                                 .filter(origin -> !origin.isEmpty())
+                                 .toList());
+    config.setAllowedMethods(
+        java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(java.util.List.of("Content-Type"));
     config.setAllowCredentials(true);
-    var source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+    var source =
+        new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", config);
     return source;
   }
@@ -41,7 +45,9 @@ public class SecurityConfig {
   }
 
   @Bean
-  AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+  AuthenticationManager
+  authenticationManager(AuthenticationConfiguration configuration)
+      throws Exception {
     return configuration.getAuthenticationManager();
   }
 
@@ -51,35 +57,56 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http,
-      SecurityContextRepository securityContextRepository) throws Exception {
-    return http
-        .cors(Customizer.withDefaults())
+  SecurityFilterChain
+  securityFilterChain(HttpSecurity http,
+                      SecurityContextRepository securityContextRepository)
+      throws Exception {
+    return http.cors(Customizer.withDefaults())
         .csrf(csrf -> csrf.disable())
-        .securityContext(context -> context
-            .securityContextRepository(securityContextRepository)
-            .requireExplicitSave(false))
-        .authorizeHttpRequests(authorize -> authorize
-            .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
-            .requestMatchers(HttpMethod.POST, "/auth/logout").permitAll()
-            .requestMatchers(HttpMethod.POST, "/usuarios").access((authentication, context) ->
-                new org.springframework.security.authorization.AuthorizationDecision(registrationEnabled ||
-                    authentication.get().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))))
-            .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMIN")
-            .anyRequest().authenticated())
-        .exceptionHandling(errors -> errors
-            .authenticationEntryPoint((request, response, exception) -> {
-              response.setStatus(401);
-              response.setContentType("application/json");
-              response.setCharacterEncoding("UTF-8");
-              response.getWriter().write("{\"status\":401,\"message\":\"Autenticação necessária.\"}");
-            })
-            .accessDeniedHandler((request, response, exception) -> {
-              response.setStatus(403);
-              response.setContentType("application/json");
-              response.setCharacterEncoding("UTF-8");
-              response.getWriter().write("{\"status\":403,\"message\":\"Acesso não permitido.\"}");
-            }))
+        .securityContext(
+            context
+            -> context.securityContextRepository(securityContextRepository)
+                   .requireExplicitSave(false))
+        .authorizeHttpRequests(
+            authorize
+            -> authorize.requestMatchers(HttpMethod.POST, "/auth/login")
+                   .permitAll()
+                   .requestMatchers(HttpMethod.POST, "/auth/logout")
+                   .permitAll()
+                   .requestMatchers(HttpMethod.POST, "/usuarios")
+                   .access(
+                       (authentication, context)
+                           -> new org.springframework.security.authorization
+                                  .AuthorizationDecision(
+                                      registrationEnabled ||
+                                      authentication.get()
+                                          .getAuthorities()
+                                          .stream()
+                                          .anyMatch(a
+                                                    -> a.getAuthority().equals(
+                                                        "ROLE_ADMIN"))))
+                   .requestMatchers("/usuarios", "/usuarios/**")
+                   .hasRole("ADMIN")
+                   .anyRequest()
+                   .authenticated())
+        .exceptionHandling(
+            errors
+            -> errors
+                   .authenticationEntryPoint((request, response, exception) -> {
+                     response.setStatus(401);
+                     response.setContentType("application/json");
+                     response.setCharacterEncoding("UTF-8");
+                     response.getWriter().write(
+                         "{\"status\":401,\"message\":\"Autenticação " +
+                         "necessária.\"}");
+                   })
+                   .accessDeniedHandler((request, response, exception) -> {
+                     response.setStatus(403);
+                     response.setContentType("application/json");
+                     response.setCharacterEncoding("UTF-8");
+                     response.getWriter().write("{\"status\":403,\"message\":" +
+                                                "\"Acesso não permitido.\"}");
+                   }))
         .build();
   }
 }
